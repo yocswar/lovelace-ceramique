@@ -1,26 +1,43 @@
-import { useState } from "react";
+import { useEffect, useRef} from "react";
 
 function ModaleConfirmation({message, onConfirmer, onAnnuler}){
+    const modalRef = useRef(null);
+
+    useEffect(() => {
+        if(modalRef.current?.open && !showoModal.show){
+            modalRef.current.close()
+        }
+        else if(!modalRef.current?.open && showModal.show){
+            modalRef.current.showModal()
+        }
+    }, []);
+
+    function confirmer() {
+        onConfirmer();
+    }
+
+    function annuler(){
+        onAnnuler();
+    }
 
     return(
         <>
-        <section className="modale-fond" >
+        <dialog ref={modalRef} className="modale-contenu" >
 
-            <article className="modale-contenu">
                 <p>{message}</p>
-            </article>
+        
 
             <article className="modale-bouton">
-                <button type="button" OnClick={onConfirmer}>
+                <button type="button" OnClick={confirmer}>
                     Valider
                 </button>
 
-                <button type="button" onClick={onAnnuler}>
+                <button type="button" onClick={annuler}>
                     Annuler
                 </button>
             </article>
         
-        </section>
+        </dialog>
 
         </>
     )
