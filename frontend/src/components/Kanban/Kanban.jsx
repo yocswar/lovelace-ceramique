@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Toast from "../Toast/Toast";
 import "./Kanban.css";
+import TicketMenu from "../TicketMenu/TicketMenu";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
 function Kanban({ commandeId }) {
@@ -12,7 +13,9 @@ function Kanban({ commandeId }) {
   const [enCours, setEnCours] = useState(null); // carte en cours d'envoi au back
   const [ticketGlisse, setTicketGlisse] = useState(null); // carte en train d'être glissée
   const [colonneSurvolee, setColonneSurvolee] = useState(null); // colonne sous la souris pendant le glisser
+  const [ticketPerdu, setTicketPerdu] = useState(null); // carte qui vient d'arriver en Perte : ouvre la modal
   const [ticketSelectionne, setTicketSelectionne] = useState(null);
+  const [ticketASupprimer, setTicketASupprimer] = useState(null); // US.16 : ticket en attente de confirmation de suppression
   const [utilisateurs, setUtilisateurs] = useState([]);
   const [utilisateurSelectionne, setUtilisateurSelectionne] = useState("");
   const [toast, setToast] = useState(null);
@@ -44,8 +47,7 @@ function Kanban({ commandeId }) {
       setEtapes(data.etapes);
       setTickets(data.tickets);
     } catch (error) {
-      setMessage(error.message);
-      setStatus("error");
+      showToast("error",error.message);
     } finally {
       setLoading(false);
     }
@@ -58,7 +60,6 @@ function Kanban({ commandeId }) {
 
   async function changerEtape(ticketId, etapeId) {
     setEnCours(ticketId);
-    setMessage("");
 
     try {
       const response = await fetch(`/api/tickets`, {
@@ -80,13 +81,67 @@ function Kanban({ commandeId }) {
           ticket.id === ticketId ? { ...ticket, etape_id: data.etape.id } : ticket,
         ),
       );
-      setMessage(data.message);
-      setStatus("success");
+      showToast("success",data.message);
+      // US.13 : on se fie à la réponse du back, qui connaît le vrai nom de l'étape
+      if (data.etape.nom === "Perte") {
+        setTicketPerdu(tickets.find((ticket) => ticket.id === ticketId));
+      }
     } catch (error) {
-      setMessage(error.message);
-      setStatus("error");
+      showToast("error",error.message);
     } finally {
       setEnCours(null);
+    }
+  }
+
+    async function recreerPiece() {
+    try {
+      const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket_id: ticketPerdu.id }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Recréation impossible");
+      }
+
+      // Copie locale de la carte perdue : pas besoin de recharger tout le Kanban.
+      // etapes[0] = "À faire", car le back renvoie les étapes triées par ordre.
+      const nouvelleCarte = { ...ticketPerdu, id: data.ticket_id, etape_id: etapes[0].id, artisan: null };
+      setTickets((prev) => [...prev, nouvelleCarte]);
+      showToast("success",data.message);
+    } catch (error) {
+      showToast("error",error.message);
+    } finally {
+      setTicketPerdu(null);
+    }
+  }
+
+  // US.16 : suppression d'un ticket après confirmation dans la modal
+  async function supprimerTicket() {
+    try {
+      const response = await fetch("/api/tickets", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + localStorage.getItem("token"),
+        },
+        body: JSON.stringify({ id: ticketASupprimer.id }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Suppression impossible");
+      }
+
+      // La carte disparaît de la colonne sans recharger le Kanban
+      setTickets((prev) => prev.filter((ticket) => ticket.id !== ticketASupprimer.id));
+      showToast("success", data.message || "Ticket supprimé");
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setTicketASupprimer(null);
     }
   }
 
@@ -116,7 +171,7 @@ function Kanban({ commandeId }) {
         utilisateurSelectionne === "aucun" ? "Utilisateur désassigné !" : "Utilisateur assigné !"
       );
       chargerKanban(); // Recharge les tickets
-      setTicketSelectionne(null);
+      setTicketSelectionne(null); // Sort de la modal
     } else {
       showToast("error", "Erreur lors de l'assignation");
     }
@@ -132,6 +187,30 @@ function Kanban({ commandeId }) {
         <p role="status" className={`connection-message ${status}`}>
           {message}
         </p>
+      )}
+
+      {ticketPerdu && (
+        <div className="modal-fond">
+          <div className="modal" role="dialog" aria-modal="true">
+            <p>
+              " {ticketPerdu.piece} " est perdue. Recréer la pièce dans "À faire" ?
+            </p>
+            <button onClick={recreerPiece}>Oui, recréer</button>
+            <button onClick={() => setTicketPerdu(null)}>Non</button>
+          </div>
+        </div>
+      )}
+
+      {ticketASupprimer && (
+        <div className="modal-fond">
+          <div className="modal" role="dialog" aria-modal="true">
+            <p>
+              Voulez-vous vraiment supprimer le ticket « {ticketASupprimer.piece} » ?
+            </p>
+            <button onClick={supprimerTicket}>Valider</button>
+            <button onClick={() => setTicketASupprimer(null)}>Annuler</button>
+          </div>
+        </div>
       )}
 
       <div className="kanban">
@@ -174,7 +253,20 @@ function Kanban({ commandeId }) {
                   }}
                   onDragEnd={finGlisser}
                 >
+                  <div className="kanban-carte-entete">
                   <p className="kanban-piece">{ticket.piece}</p>
+                    <TicketMenu
+                      actions={[
+                        {
+                          label: "Supprimer",
+                          icon: "🗑️",
+                          danger: true,
+                          onClick: () => setTicketASupprimer(ticket),
+                        },
+                        // Plus tard : { label: "Historique", icon: "🕓", onClick: () => ... },
+                      ]}
+                    />
+                  </div>
                   <p>
                     Commande n°{ticket.commande_id} · {ticket.nom_client}
                   </p>
