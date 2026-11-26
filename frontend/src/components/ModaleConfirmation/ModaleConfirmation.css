@@ -1,25 +1,25 @@
-.modal-fond {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-  z-index: 1000;
-}
-
 .modal {
   background: #fffaf5;
   padding: 30px;
   border-radius: 16px;
   width: 100%;
-  max-width: 420px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  max-width: 440px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
   color: var(--couleur-principale);
   display: flex;
   flex-direction: column;
   gap: 20px;
+  border: none;
+}
+
+dialog.modal::backdrop {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.modal-bouton{
+    display: flex;
+    justify-content: center;
+    gap: 12px;
 }
 
 .modal button {

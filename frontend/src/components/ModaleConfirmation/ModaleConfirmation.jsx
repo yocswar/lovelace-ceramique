@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import "./ModaleConfirmation.css" ;
 
 /* */
 function ModaleConfirmation({message, onConfirmer, onAnnuler}){
@@ -26,7 +27,7 @@ function ModaleConfirmation({message, onConfirmer, onAnnuler}){
                 <p>{message}</p>
         
 
-            <article className="modale-bouton">
+            <article className="modal-bouton">
                 <button type="button" onClick={confirmer}>
                     Valider
                 </button>
