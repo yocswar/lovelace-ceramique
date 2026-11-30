@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import Toast from "../Toast/Toast";
 import "./Kanban.css";
 import TicketMenu from "../TicketMenu/TicketMenu";
+import Chevron from "../Chevron/Chevron";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
-function Kanban({ commandeId }) {
+function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie, ouvrirAjoutPiece }) {
   const [etapes, setEtapes] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +20,7 @@ function Kanban({ commandeId }) {
   const [utilisateurs, setUtilisateurs] = useState([]);
   const [utilisateurSelectionne, setUtilisateurSelectionne] = useState("");
   const [toast, setToast] = useState(null);
+  const [modalFinalisation, setModalFinalisation] = useState(false);
 
   const showToast = (type, message) => {
     setToast({ type, message });
@@ -31,8 +33,8 @@ function Kanban({ commandeId }) {
         Authorization: "Bearer " + localStorage.getItem("token")
       }
     })
-    .then(response => response.json())
-    .then(data => setUtilisateurs(data.utilisateurs));
+      .then(response => response.json())
+      .then(data => setUtilisateurs(data.utilisateurs));
   };
 
   const chargerKanban = useCallback(async () => {
@@ -47,7 +49,7 @@ function Kanban({ commandeId }) {
       setEtapes(data.etapes);
       setTickets(data.tickets);
     } catch (error) {
-      showToast("error",error.message);
+      showToast("error", error.message);
     } finally {
       setLoading(false);
     }
@@ -81,19 +83,46 @@ function Kanban({ commandeId }) {
           ticket.id === ticketId ? { ...ticket, etape_id: data.etape.id } : ticket,
         ),
       );
-      showToast("success",data.message);
+
+      actualiserStatut(commandeId, data.statut_commande);
+
+      showToast("success", data.message);
       // US.13 : on se fie à la réponse du back, qui connaît le vrai nom de l'étape
       if (data.etape.nom === "Perte") {
         setTicketPerdu(tickets.find((ticket) => ticket.id === ticketId));
       }
     } catch (error) {
-      showToast("error",error.message);
+      showToast("error", error.message);
     } finally {
       setEnCours(null);
     }
   }
 
-    async function recreerPiece() {
+  async function finaliserCommande() {
+    try {
+      const response = await fetch("/api/commandes", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + localStorage.getItem("token")
+        },
+        body: JSON.stringify({ id: commandeId })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message);
+      }
+
+      actualiserStatut(commandeId, "terminee");
+
+    } catch (error) {
+      showToast("error", error.message);
+    }
+  }
+
+  async function recreerPiece() {
     try {
       const response = await fetch("/api/tickets", {
         method: "POST",
@@ -110,9 +139,12 @@ function Kanban({ commandeId }) {
       // etapes[0] = "À faire", car le back renvoie les étapes triées par ordre.
       const nouvelleCarte = { ...ticketPerdu, id: data.ticket_id, etape_id: etapes[0].id, artisan: null };
       setTickets((prev) => [...prev, nouvelleCarte]);
-      showToast("success",data.message);
+
+      actualiserStatut(commandeId, "en_cours");
+
+      showToast("success", data.message);
     } catch (error) {
-      showToast("error",error.message);
+      showToast("error", error.message);
     } finally {
       setTicketPerdu(null);
     }
@@ -137,6 +169,7 @@ function Kanban({ commandeId }) {
 
       // La carte disparaît de la colonne sans recharger le Kanban
       setTickets((prev) => prev.filter((ticket) => ticket.id !== ticketASupprimer.id));
+      actualiserStatut(commandeId, data.statut_commande);
       showToast("success", data.message || "Ticket supprimé");
     } catch (error) {
       showToast("error", error.message);
@@ -177,16 +210,129 @@ function Kanban({ commandeId }) {
     }
   }
 
+  function calculerProgressionTicket(ticket) {
+
+    const etapesFabrication = etapes.filter(
+      (etape) => etape.nom !== "Perte"
+    );
+
+    const indexEtape = etapesFabrication.findIndex(
+      (etape) => etape.id === ticket.etape_id
+    );
+
+    if (indexEtape === -1 || etapesFabrication.length <= 1) {
+      return 0;
+    }
+
+    return (indexEtape / (etapesFabrication.length - 1)) * 100;
+  }
+
+  function calculerProgressionCommande() {
+    if (tickets.length === 0) {
+      return 0;
+    }
+
+    let progressionTotale = 0;
+
+    tickets.forEach((ticket) => {
+      progressionTotale += calculerProgressionTicket(ticket);
+    });
+
+    return progressionTotale / tickets.length;
+  }
+
+  const progressionCommande = calculerProgressionCommande();
+
+  const etapePerte = etapes.find(
+    (etape) => etape.nom === "Perte"
+  );
+
+  const nombreTicketsPerdus = tickets.filter(
+    (ticket) => ticket.etape_id === etapePerte?.id
+  ).length;
+
   if (loading) {
     return <p>Chargement de l&apos;atelier…</p>;
   }
 
   return (
     <section className="kanban-section">
+      <header className="commande-header">
+        <button
+          type="button"
+          className="chevron-bouton"
+          onClick={togglePlie}
+          aria-expanded={!plie}
+          aria-label={plie ? "Déplier la commande" : "Replier la commande"}
+        >
+          <Chevron plie={plie} />
+        </button>
+        <h2>{titre}</h2>
+
+        <div className="progression-commande">
+          <progress
+            value={progressionCommande}
+            max={100}
+          />
+          <span>{Math.round(progressionCommande)}%</span>
+        </div>
+
+        {statut === "a_finaliser" && (
+          <button
+            className="bouton-finaliser"
+            type="button"
+            onClick={() => setModalFinalisation(true)}
+          >
+            Finaliser la commande
+          </button>
+        )}
+        <button
+          type="button"
+          className="ajout-piece-bouton"
+          onClick={ouvrirAjoutPiece}
+          aria-label={"Ajouter une pièce à la commande n°" + commandeId}
+          title="Ajouter une pièce"
+        >
+          +
+        </button>
+      </header>
       {message && (
         <p role="status" className={`connection-message ${status}`}>
           {message}
         </p>
+      )}
+
+      {modalFinalisation && (
+        <div className="modal-fond">
+          <div className="modal" role="dialog" aria-modal="true">
+            <h3>Finaliser la commande</h3>
+
+            <p>Voulez-vous vraiment finaliser cette commande ?</p>
+
+            {nombreTicketsPerdus > 0 && (
+              <p className="avertissement-perte">
+                Attention : cette commande contient {nombreTicketsPerdus}
+                {" "}pièce(s) perdue(s).
+              </p>
+            )}
+
+            <p>
+              Une fois finalisée, cette commande ne sera
+              plus visible dans la liste des commandes actives.
+            </p>
+
+            <button type="button" onClick={finaliserCommande}>
+              Confirmer
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalFinalisation(false)}
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
       )}
 
       {ticketPerdu && (
@@ -213,7 +359,7 @@ function Kanban({ commandeId }) {
         </div>
       )}
 
-      <div className="kanban">
+      <div className="kanban" style={{ display: plie ? "none" : "flex" }}>
         {etapes.map((etape) => {
           const cartes = tickets.filter((ticket) => ticket.etape_id === etape.id);
           // Toutes les colonnes acceptent la carte, sauf celle où elle est déjà

@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { getToken } from "../FormulaireConnexion/FormulaireConnexion";
 import Kanban from "../Kanban/Kanban";
-import Chevron from "../Chevron/Chevron";
 import AjouterPieceModal from "../AjouterPieceModal/AjouterPieceModal";
 import "./Commandes.css";
 
@@ -11,6 +10,8 @@ function affichageStatut(statut) {
       return "À faire";
     case "en_cours":
       return "En cours";
+    case "a_finaliser":
+      return "À finaliser";
     default:
       return statut ?? "";
   }
@@ -32,6 +33,7 @@ function Commandes() {
   // Après l'ajout d'une pièce : on déplie la commande et on recharge son Kanban
   // (changer la key de <Kanban> le remonte, donc il refait son fetch sans modifier Kanban.jsx)
   function pieceAjoutee(commandeId) {
+    actualiserStatut(commandeId, "en_cours");
     setPlies((prev) => ({ ...prev, [commandeId]: false }));
     setVersions((prev) => ({ ...prev, [commandeId]: (prev[commandeId] ?? 0) + 1 }));
   }
@@ -70,6 +72,24 @@ function Commandes() {
     chargerCommande();
   }, []);
 
+  // Actualiser le statut d'une commande
+  function actualiserStatut(commandeId, nouveauStatut) {
+    if (nouveauStatut === "terminee") {
+      setCommandes((prev) =>
+        prev.filter((commande) => commande.id !== commandeId)
+      );
+      return;
+    }
+
+    setCommandes((prev) =>
+      prev.map((commande) =>
+        commande.id === commandeId
+          ? { ...commande, statut: nouveauStatut }
+          : commande
+      )
+    );
+  }
+
   if (chargement) {
     return <p>Chargement des commandes…</p>;
   }
@@ -80,33 +100,16 @@ function Commandes() {
 
       {commandes.map((commande) => (
         <article key={commande.id} className="commande-carte">
-          <header className="commande-header">
-            <button
-              type="button"
-              className="chevron-bouton"
-              onClick={() => togglePlie(commande.id)}
-              aria-expanded={!plies[commande.id]}
-              aria-label={plies[commande.id] ? "Déplier la commande" : "Replier la commande"}
-            >
-              <Chevron plie={!!plies[commande.id]} />
-            </button>
-            <h2>
-              Commande n°{commande.id} - {commande.nom_client} - {affichageStatut(commande.statut)}
-            </h2>
-            <button
-              type="button"
-              className="ajout-piece-bouton"
-              onClick={() => setCommandeModale(commande)}
-              aria-label={"Ajouter une pièce à la commande n°" + commande.id}
-              title="Ajouter une pièce"
-            >
-              +
-            </button>
-          </header>
-
-          <div style={{ display: plies[commande.id] ? "none" : "block" }}>
-            <Kanban key={versions[commande.id] ?? 0} commandeId={commande.id} />
-          </div>
+          <Kanban
+            key={versions[commande.id] ?? 0}
+            commandeId={commande.id}
+            titre={`Commande n°${commande.id} - ${commande.nom_client} - ${affichageStatut(commande.statut)}`}
+            statut={commande.statut}
+            actualiserStatut={actualiserStatut}
+            plie={!!plies[commande.id]}
+            togglePlie={() => togglePlie(commande.id)}
+            ouvrirAjoutPiece={() => setCommandeModale(commande)}
+          />
         </article>
       ))}
 
