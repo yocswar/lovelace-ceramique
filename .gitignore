@@ -26,3 +26,4 @@ backend/.phpunit.result.cache
 /ext/
 /php_xdebug-*/
 /*.zip
+

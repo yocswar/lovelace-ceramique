@@ -169,3 +169,4 @@ final class JwtAuthTest extends TestCase
         $this->assertSame(7, $result['sub']);
     }
 }
+
