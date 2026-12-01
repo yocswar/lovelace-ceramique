@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+phpinfo.txt
 
 # Dépendances
 vendor/
@@ -21,3 +22,8 @@ backend/.phpunit.result.cache
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+/ext/
+/php_xdebug-*/
+/*.zip
+
