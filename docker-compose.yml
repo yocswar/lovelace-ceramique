@@ -22,6 +22,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: development
     container_name: lovelace_php
     restart: unless-stopped
     working_dir: /var/www/html
@@ -51,7 +52,7 @@ services:
       - ./backend:/var/www/html:ro
     depends_on:
       - php
-  
+
   # Front React 19 (Vite) en mode développement avec HMR.
   # La version de React est fixée dans frontend/package.json ("react": "19.3.1").
   frontend:

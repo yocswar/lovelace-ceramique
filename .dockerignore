@@ -1,0 +1,29 @@
+# Git
+.git
+.github
+
+# Secrets et configuration locale
+**/.env
+**/.env.*
+!**/.env.example
+**/phpinfo.txt
+
+# Dépendances locales
+**/vendor/
+**/node_modules/
+
+# Rapports de tests et caches
+**/coverage/
+**/.phpunit.cache/
+**/.phpunit.result.cache
+**/*.cache
+**/*.log
+
+# Build frontend
+**/dist/
+**/dist-ssr/
+
+# Éditeurs et système
+.vscode/
+.idea/
+**/.DS_Store

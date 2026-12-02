@@ -65,6 +65,9 @@ Chaque matin, Claire, céramiste et fondatrice d'un atelier, perd du temps à re
 | Administration BDD | pgAdmin 4                                       |
 | Infrastructure     | Docker Compose, Nginx                           |
 | Développement      | Git, GitHub, Visual Studio Code, Node.js, npm   |
+| Tests backend     | PHPUnit                    |
+| Couverture PHP    | Xdebug                     |
+| Automatisation des tests | Shell (POSIX), Composer |
 
 ### Architecture de développement
 
@@ -90,6 +93,32 @@ PostgreSQL 17
 ```
 
 Docker exécute Node, React, Nginx, PHP, PostgreSQL et pgAdmin. Le proxy de `frontend/vite.config.js` redirige les requêtes `/api` vers le conteneur Nginx ; les composants peuvent donc appeler `fetch('/api/healthcheck')` sans URL absolue.
+
+### Environnements Docker
+
+Le Dockerfile utilise une architecture multi-stage afin de
+séparer les environnements de développement et de production.
+
+| Stage         | Responsabilité |
+| ------------- | --------------- |
+| `base`        | Configuration PHP commune, extensions PostgreSQL et Composer |
+| `development` | Environnement de développement avec Xdebug |
+| `production`  | Image applicative avec les dépendances de production uniquement |
+
+Docker Compose utilise explicitement le stage `development`.
+
+Xdebug est installé dans cet environnement, mais ses
+fonctionnalités sont désactivées par défaut afin de limiter
+leur impact sur les performances.
+
+Le stage `production` ne contient ni Xdebug ni les dépendances
+Composer de développement, notamment PHPUnit.
+
+Pour construire localement l'image de production :
+
+```bash
+docker build --target production -t potterpilot-php:production .
+```
 
 ## 5. Installation et démarrage
 
@@ -196,6 +225,8 @@ docker compose exec php composer dump-autoload
 ```
 
 À refaire à chaque ajout ou modification de classe dans les namespaces.
+
+
 
 **4.4 — Vérifier le healthcheck**
 
@@ -363,4 +394,87 @@ Exemples : « Afficher le catalogue des pièces » → `feature/catalogue-pieces
 ## 9. ADR — Décisions d'architecture
 
 Les décisions d'architecture du projet sont documentées dans le fichier [ADR.md](docs/ADR.md).
-.
+
+## 10. Tests et couverture du backend
+
+### Prérequis
+
+- Services Docker démarrés.
+- Dépendances Composer installées dans le conteneur PHP.
+- Environnement compatible avec un shell POSIX (Linux, macOS ou WSL).
+
+PHPUnit est utilisé pour exécuter les tests automatisés du backend.
+Xdebug permet de mesurer la couverture du code PHP.
+
+### Commandes disponibles
+
+| Commande | Description |
+| --- | --- |
+| `./scripts/backend.sh help` | Afficher les commandes disponibles |
+| `docker compose ps` | Afficher l'état des services Docker |
+| `./scripts/backend.sh test` | Exécuter les tests PHP |
+| `./scripts/backend.sh coverage` | Exécuter les tests et générer les rapports de couverture |
+
+Les commandes PHP sont exécutées dans le conteneur avec les
+identifiants de l'utilisateur local afin de limiter les problèmes
+de permissions sur les fichiers générés.
+
+### Exécution des tests
+
+```bash
+./scripts/backend.sh test
+```
+
+### Couverture du code
+
+```bash
+./scripts/backend.sh coverage
+```
+
+Xdebug est activé en mode `coverage` uniquement pour cette
+exécution.
+
+Trois formats de rapport sont disponibles :
+
+| Format | Emplacement |
+| ------ | ----------- |
+| Texte  | Terminal |
+| HTML   | `backend/coverage/html/index.html` |
+| Clover XML | `backend/coverage/clover.xml` |
+
+Le rapport HTML permet de consulter visuellement les classes,
+méthodes et lignes de code couvertes par les tests.
+
+Le rapport Clover XML peut être exploité par des outils
+d'intégration continue et d'analyse de qualité.
+
+### Exécution directe avec Docker Compose
+
+Les commandes peuvent également être exécutées directement
+avec Docker Compose, sans utiliser le script shell.
+
+Pour conserver les permissions de l'utilisateur local :
+
+```bash
+docker compose exec \
+  --user "$(id -u):$(id -g)" \
+  -e COMPOSER_HOME="/tmp/composer-$(id -u)" \
+  php composer test
+```
+
+```bash
+docker compose exec \
+  --user "$(id -u):$(id -g)" \
+  -e COMPOSER_HOME="/tmp/composer-$(id -u)" \
+  php composer test:coverage
+```
+
+Le script `scripts/backend.sh` automatise cette configuration
+afin de simplifier l'exécution des tests et la génération
+des rapports de couverture.
+
+### Fichiers générés
+
+Les rapports de couverture et les caches PHPUnit sont des
+fichiers générés localement. Ils sont exclus du versionnement
+Git et du contexte de construction Docker.
