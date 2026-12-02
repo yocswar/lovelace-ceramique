@@ -1,5 +1,6 @@
 {
     "name": "lovelace/backend",
+    "license": "proprietary",
     "description": "Backend PotterPilot / Lovelace Céramique",
     "type": "project",
     "require": {
