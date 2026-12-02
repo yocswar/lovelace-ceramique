@@ -4,81 +4,61 @@ import Commandes from "../Commandes/Commandes";
 import "./Accueil.css";
 import IconePlus from "../IconePlus/IconePlus";
 
+// Appel GET qui vérifie la réponse et la base de données ; renvoie le JSON ou lève une erreur.
+// Fonction hors composant : elle ne touche à aucun état React.
+async function appelerApi(url, messageErreur) {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!response.ok) {
+    throw new Error(messageErreur);
+  }
+
+  const data = await response.json();
+
+  if (data.status !== "ok" || data.database !== "connected") {
+    throw new Error("La base de données est indisponible");
+  }
+
+  return data;
+}
+
 function Accueil() {
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // chargement dès le premier rendu
   const [status, setStatus] = useState("");
   const [utilisateur, setUtilisateur] = useState([]);
 
-  async function verifierConnexion() {
-    setLoading(true);
-    setMessage("");
-    setStatus("");
-
-    try {
-      const response = await fetch("/api/healthcheck", {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      if (!response.ok) {
-        throw new Error("Erreur de connexion au serveur");
-      }
-
-      const data = await response.json();
-
-      if (data.status === "ok" && data.database === "connected") {
-        setMessage(data.message);
-        setStatus("success");
-      } else {
-        throw new Error("La base de données est indisponible");
-      }
-    } catch (error) {
-      setMessage(error.message);
-      setStatus("error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function getUtilisateur() {
-    setLoading(true);
-    setMessage("");
-    setStatus("");
-
-    try {
-      const response = await fetch("/api/utilisateur", {
-        method: "GET",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      if (!response.ok) {
-        throw new Error("Erreur lors de la récupération des utilisateurs");
-      }
-
-      const data = await response.json();
-
-      if (data.status === "ok" && data.database === "connected") {
-        setMessage(data.message);
-        setStatus("success");
-        setUtilisateur(data.result);
-      } else {
-        throw new Error("La base de données est indisponible");
-      }
-    } catch (error) {
-      setMessage(error.message);
-      setStatus("error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  // ✅ 1) On APPELLE les deux fonctions une seule fois, au montage du composant
+  // Au montage : on vérifie la connexion et on récupère les utilisateurs.
+  // Les setState sont appelés dans des callbacks (.then), pas directement dans l'effet.
   useEffect(() => {
-    verifierConnexion();
-    getUtilisateur();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let annule = false; // évite de mettre à jour un composant démonté
+
+    Promise.all([
+      appelerApi("/api/healthcheck", "Erreur de connexion au serveur"),
+      appelerApi("/api/utilisateur", "Erreur lors de la récupération des utilisateurs"),
+    ])
+      .then(([, donneesUtilisateurs]) => {
+        if (annule) return;
+        setMessage(donneesUtilisateurs.message);
+        setStatus("success");
+        setUtilisateur(donneesUtilisateurs.result);
+      })
+      .catch((error) => {
+        if (annule) return;
+        setMessage(error.message);
+        setStatus("error");
+      })
+      .finally(() => {
+        if (!annule) setLoading(false);
+      });
+
+    return () => {
+      annule = true;
+    };
   }, []);
 
   return (

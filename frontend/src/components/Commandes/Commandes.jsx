@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getToken } from "../FormulaireConnexion/FormulaireConnexion";
+import { getToken } from "../../utils/auth.js";
 import Kanban from "../Kanban/Kanban";
 import AjouterPieceModal from "../AjouterPieceModal/AjouterPieceModal";
 import "./Commandes.css";
