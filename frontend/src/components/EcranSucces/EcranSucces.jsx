@@ -9,7 +9,7 @@ import "./EcranSucces.css";
  *  - libelleBouton : texte du bouton
  *  - onContinuer   : fonction appelée au clic sur le bouton
  */
-export default function EcranSucces({ titre, message, libelleBouton, onContinuer }) {
+export default function EcranSucces({ titre, libelleBouton, onContinuer }) {
   const titreRef = useRef(null);
 
   // Le focus arrive sur le titre : les lecteurs d'écran l'annoncent

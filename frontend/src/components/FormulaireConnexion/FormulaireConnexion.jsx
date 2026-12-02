@@ -16,7 +16,6 @@ function FormulaireConnexion() {
   const idIdentifiant = `${uid}-identifiant`;
   const idMdp = `${uid}-mdp`;
   const idErreur = `${uid}-erreur`;
-  const redirectTo = "/"; // URL de redirection après connexion réussie
   const CLE_TOKEN = "token";
   const CLE_UTILISATEUR = "utilisateur";
 
@@ -89,7 +88,7 @@ function FormulaireConnexion() {
         return;
       }
  
-      const { token, utilisateur } = data;
+      const {utilisateur } = data;
       
       navigate("/", { state: { utilisateur } });
     } catch {
