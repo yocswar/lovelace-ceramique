@@ -26,7 +26,7 @@
         "test": "phpunit",
         "test:coverage": [
             "@putenv XDEBUG_MODE=coverage",
-            "phpunit --coverage-html coverage --coverage-text"
+            "phpunit --coverage-text --coverage-html coverage/html --coverage-clover coverage/clover.xml"
         ]
     },
     "config": {
@@ -34,4 +34,3 @@
         "optimize-autoloader": true
     }
 }
-
