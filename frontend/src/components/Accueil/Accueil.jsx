@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Commandes from "../Commandes/Commandes";
 import "./Accueil.css";
@@ -19,9 +19,7 @@ function Accueil() {
     try {
       const response = await fetch("/api/healthcheck", {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json"
-        }
+        headers: { "Content-Type": "application/json" },
       });
 
       if (!response.ok) {
@@ -52,9 +50,7 @@ function Accueil() {
     try {
       const response = await fetch("/api/utilisateur", {
         method: "GET",
-        headers: {
-          "Content-Type": "application/json"
-        }
+        headers: { "Content-Type": "application/json" },
       });
 
       if (!response.ok) {
@@ -78,15 +74,54 @@ function Accueil() {
     }
   }
 
+  // ✅ 1) On APPELLE les deux fonctions une seule fois, au montage du composant
+  useEffect(() => {
+    verifierConnexion();
+    getUtilisateur();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <main className="app">
       <section className="accueil-section">
-        <button type="button" className="btn btn--plein" onClick={() => navigate("/creation-commande")}>
+        <button
+          type="button"
+          className="btn btn--plein"
+          onClick={() => navigate("/creation-commande")}
+        >
           <IconePlus />
           Nouvelle commande
         </button>
       </section>
-      <Commandes/>
+
+      {/* ✅ 2) On AFFICHE les états (message, loading, status, utilisateur) */}
+      {loading && (
+        <p className="accueil-loading" role="status">
+          Chargement…
+        </p>
+      )}
+
+      {status && (
+        <p
+          className={`accueil-message accueil-message--${status}`}
+          role="alert"
+        >
+          {message}
+        </p>
+      )}
+
+      {Array.isArray(utilisateur) && utilisateur.length > 0 && (
+        <section className="accueil-utilisateurs">
+          <h2>Utilisateurs</h2>
+          <ul>
+            {utilisateur.map((u, i) => (
+              <li key={u.id ?? i}>{u.nom ?? u.email ?? JSON.stringify(u)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Commandes />
     </main>
   );
 }
