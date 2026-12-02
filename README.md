@@ -197,6 +197,8 @@ docker compose exec php composer dump-autoload
 
 À refaire à chaque ajout ou modification de classe dans les namespaces.
 
+
+
 **4.4 — Vérifier le healthcheck**
 
 Ouvrir http://localhost:8080/api/healthcheck ou lancer :
