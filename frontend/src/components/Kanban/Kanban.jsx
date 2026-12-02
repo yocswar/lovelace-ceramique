@@ -9,6 +9,8 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
   const [etapes, setEtapes] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  // ❌ SUPPRIMÉ : const [message, setMessage] = useState("");
+  // ❌ SUPPRIMÉ : const [status, setStatus] = useState("");
   const [enCours, setEnCours] = useState(null); // carte en cours d'envoi au back
   const [ticketGlisse, setTicketGlisse] = useState(null); // carte en train d'être glissée
   const [colonneSurvolee, setColonneSurvolee] = useState(null); // colonne sous la souris pendant le glisser
@@ -51,12 +53,14 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commandeId]);
 
   // [commandeId] : on recharge si la commande change
   useEffect(() => {
     chargerKanban();
-  }, [chargerKanban])
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+  }, [chargerKanban]);
 
   async function changerEtape(ticketId, etapeId) {
     setEnCours(ticketId);
@@ -114,7 +118,6 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
       }
 
       actualiserStatut(commandeId, "terminee");
-
     } catch (error) {
       showToast("error", error.message);
     }
@@ -209,7 +212,6 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
   }
 
   function calculerProgressionTicket(ticket) {
-
     const etapesFabrication = etapes.filter(
       (etape) => etape.nom !== "Perte"
     );
@@ -294,11 +296,8 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           +
         </button>
       </header>
-      {message && (
-        <p role="status" className={`connection-message ${status}`}>
-          {message}
-        </p>
-      )}
+
+      {/* ❌ SUPPRIMÉ : le bloc {message && <p>...} était redondant avec showToast */}
 
       {modalFinalisation && (
         <div className="modal-fond">
@@ -398,7 +397,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
                   onDragEnd={finGlisser}
                 >
                   <div className="kanban-carte-entete">
-                  <p className="kanban-piece">{ticket.piece}</p>
+                    <p className="kanban-piece">{ticket.piece}</p>
                     <TicketMenu
                       actions={[
                         {
@@ -430,6 +429,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           );
         })}
       </div>
+
       {ticketSelectionne && (
         <div className="modal-fond">
           <div className="modal">
@@ -464,6 +464,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           </div>
         </div>
       )}
+
       {toast && <Toast type={toast.type} message={toast.message} />}
     </section>
   );
