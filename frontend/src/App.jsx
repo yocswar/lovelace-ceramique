@@ -36,3 +36,4 @@ export default function App() {
     </Routes>
   );
 }
+// mise en place d'une modification simple pour test de PR avec blocage de ci

@@ -65,6 +65,9 @@ Chaque matin, Claire, céramiste et fondatrice d'un atelier, perd du temps à re
 | Administration BDD | pgAdmin 4                                       |
 | Infrastructure     | Docker Compose, Nginx                           |
 | Développement      | Git, GitHub, Visual Studio Code, Node.js, npm   |
+| Tests backend     | PHPUnit                    |
+| Couverture PHP    | Xdebug                     |
+| Automatisation    | GNU Make (Makefile)        |
 
 ### Architecture de développement
 
@@ -90,6 +93,32 @@ PostgreSQL 17
 ```
 
 Docker exécute Node, React, Nginx, PHP, PostgreSQL et pgAdmin. Le proxy de `frontend/vite.config.js` redirige les requêtes `/api` vers le conteneur Nginx ; les composants peuvent donc appeler `fetch('/api/healthcheck')` sans URL absolue.
+
+### Environnements Docker
+
+Le Dockerfile utilise une architecture multi-stage afin de
+séparer les environnements de développement et de production.
+
+| Stage         | Responsabilité |
+| ------------- | --------------- |
+| `base`        | Configuration PHP commune, extensions PostgreSQL et Composer |
+| `development` | Environnement de développement avec Xdebug |
+| `production`  | Image applicative avec les dépendances de production uniquement |
+
+Docker Compose utilise explicitement le stage `development`.
+
+Xdebug est installé dans cet environnement, mais ses
+fonctionnalités sont désactivées par défaut afin de limiter
+leur impact sur les performances.
+
+Le stage `production` ne contient ni Xdebug ni les dépendances
+Composer de développement, notamment PHPUnit.
+
+Pour construire localement l'image de production :
+
+```bash
+docker build --target production -t potterpilot-php:production .
+```
 
 ## 5. Installation et démarrage
 
@@ -363,4 +392,89 @@ Exemples : « Afficher le catalogue des pièces » → `feature/catalogue-pieces
 ## 9. ADR — Décisions d'architecture
 
 Les décisions d'architecture du projet sont documentées dans le fichier [ADR.md](docs/ADR.md).
-.
+
+## 10. Tests et couverture du backend
+
+### Prérequis
+
+- Services Docker démarrés.
+- Dépendances Composer installées dans le conteneur PHP.
+- GNU Make installé sur la machine locale pour utiliser les
+  commandes simplifiées.
+
+PHPUnit est utilisé pour exécuter les tests automatisés du backend.
+Xdebug permet de mesurer la couverture du code PHP.
+
+### Commandes disponibles
+
+Un Makefile est disponible à la racine du projet afin de
+simplifier l'exécution des commandes de développement.
+
+| Commande        | Description |
+| --------------- | ----------- |
+| `make help`     | Afficher les commandes disponibles |
+| `make status`   | Afficher l'état des services Docker |
+| `make test`     | Exécuter les tests PHP |
+| `make coverage` | Exécuter les tests et générer les rapports de couverture |
+
+Les commandes PHP sont exécutées dans le conteneur avec les
+identifiants de l'utilisateur local afin de limiter les problèmes
+de permissions sur les fichiers générés.
+
+### Exécution des tests
+
+Depuis la racine du projet :
+
+```bash
+make test
+```
+
+Les tests unitaires sont situés dans le répertoire :
+
+```text
+backend/tests/Unit/
+```
+
+### Couverture du code
+
+Pour exécuter les tests et générer les rapports :
+
+```bash
+make coverage
+```
+
+Xdebug est activé en mode `coverage` uniquement pour cette
+exécution.
+
+Trois formats de rapport sont disponibles :
+
+| Format | Emplacement |
+| ------ | ----------- |
+| Texte  | Terminal |
+| HTML   | `backend/coverage/html/index.html` |
+| Clover XML | `backend/coverage/clover.xml` |
+
+Le rapport HTML permet de consulter visuellement les classes,
+méthodes et lignes de code couvertes par les tests.
+
+Le rapport Clover XML peut être exploité par des outils
+d'intégration continue et d'analyse de qualité.
+
+### Exécution sans Makefile
+
+Les commandes peuvent également être exécutées directement
+avec Docker Compose :
+
+```bash
+docker compose exec php composer test
+docker compose exec php composer test:coverage
+```
+
+L'utilisation du Makefile est recommandée sous Linux et WSL
+afin de limiter les problèmes de permissions.
+
+### Fichiers générés
+
+Les rapports de couverture et les caches PHPUnit sont des
+fichiers générés localement. Ils sont exclus du versionnement
+Git et du contexte de construction Docker.
