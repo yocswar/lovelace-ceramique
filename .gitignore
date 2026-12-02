@@ -15,7 +15,10 @@ dist-ssr/
 # Logs et caches
 *.log
 *.cache
-backend/.phpunit.result.cache
+
+# Rapports de tests et couverture
+coverage/
+.phpunit.cache/
 
 # Système et éditeurs
 .DS_Store
