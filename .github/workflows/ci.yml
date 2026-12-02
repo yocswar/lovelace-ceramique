@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  front-end:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupère le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Docker frontend
+        run: docker build -t lovelace-frontend:dev ./frontend
+
+      - name: Linter
+        run: docker run --rm lovelace-frontend:dev npm run lint
+
+      - name: Tests
+        if: success() || failure()
+        run: docker run --rm lovelace-frontend:dev npm test -- --run
