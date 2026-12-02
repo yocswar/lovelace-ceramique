@@ -67,7 +67,7 @@ Chaque matin, Claire, céramiste et fondatrice d'un atelier, perd du temps à re
 | Développement      | Git, GitHub, Visual Studio Code, Node.js, npm   |
 | Tests backend     | PHPUnit                    |
 | Couverture PHP    | Xdebug                     |
-| Automatisation    | GNU Make (Makefile)        |
+| Automatisation des tests | Shell (POSIX), Composer |
 
 ### Architecture de développement
 
@@ -399,23 +399,19 @@ Les décisions d'architecture du projet sont documentées dans le fichier [ADR.m
 
 - Services Docker démarrés.
 - Dépendances Composer installées dans le conteneur PHP.
-- GNU Make installé sur la machine locale pour utiliser les
-  commandes simplifiées.
+- Environnement compatible avec un shell POSIX (Linux, macOS ou WSL).
 
 PHPUnit est utilisé pour exécuter les tests automatisés du backend.
 Xdebug permet de mesurer la couverture du code PHP.
 
 ### Commandes disponibles
 
-Un Makefile est disponible à la racine du projet afin de
-simplifier l'exécution des commandes de développement.
-
-| Commande        | Description |
-| --------------- | ----------- |
-| `make help`     | Afficher les commandes disponibles |
-| `make status`   | Afficher l'état des services Docker |
-| `make test`     | Exécuter les tests PHP |
-| `make coverage` | Exécuter les tests et générer les rapports de couverture |
+| Commande | Description |
+| --- | --- |
+| `./scripts/backend.sh help` | Afficher les commandes disponibles |
+| `docker compose ps` | Afficher l'état des services Docker |
+| `./scripts/backend.sh test` | Exécuter les tests PHP |
+| `./scripts/backend.sh coverage` | Exécuter les tests et générer les rapports de couverture |
 
 Les commandes PHP sont exécutées dans le conteneur avec les
 identifiants de l'utilisateur local afin de limiter les problèmes
@@ -423,24 +419,14 @@ de permissions sur les fichiers générés.
 
 ### Exécution des tests
 
-Depuis la racine du projet :
-
 ```bash
-make test
-```
-
-Les tests unitaires sont situés dans le répertoire :
-
-```text
-backend/tests/Unit/
+./scripts/backend.sh test
 ```
 
 ### Couverture du code
 
-Pour exécuter les tests et générer les rapports :
-
 ```bash
-make coverage
+./scripts/backend.sh coverage
 ```
 
 Xdebug est activé en mode `coverage` uniquement pour cette
@@ -460,18 +446,30 @@ méthodes et lignes de code couvertes par les tests.
 Le rapport Clover XML peut être exploité par des outils
 d'intégration continue et d'analyse de qualité.
 
-### Exécution sans Makefile
+### Exécution directe avec Docker Compose
 
 Les commandes peuvent également être exécutées directement
-avec Docker Compose :
+avec Docker Compose, sans utiliser le script shell.
+
+Pour conserver les permissions de l'utilisateur local :
 
 ```bash
-docker compose exec php composer test
-docker compose exec php composer test:coverage
+docker compose exec \
+  --user "$(id -u):$(id -g)" \
+  -e COMPOSER_HOME="/tmp/composer-$(id -u)" \
+  php composer test
 ```
 
-L'utilisation du Makefile est recommandée sous Linux et WSL
-afin de limiter les problèmes de permissions.
+```bash
+docker compose exec \
+  --user "$(id -u):$(id -g)" \
+  -e COMPOSER_HOME="/tmp/composer-$(id -u)" \
+  php composer test:coverage
+```
+
+Le script `scripts/backend.sh` automatise cette configuration
+afin de simplifier l'exécution des tests et la génération
+des rapports de couverture.
 
 ### Fichiers générés
 

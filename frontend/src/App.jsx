@@ -1,4 +1,7 @@
 // App.jsx
+// test de push sur branch dev avec blocage PR voulu
+echo "const unused = 42; // erreur ESLint"
+
 import { Routes, Route, Navigate } from "react-router-dom";
 import FormulaireConnexion, { getToken } from "./components/FormulaireConnexion/FormulaireConnexion";
 import FormulaireOrganisation from "./components/FormulaireOrganisation/FormulaireOrganisation";
@@ -36,4 +39,3 @@ export default function App() {
     </Routes>
   );
 }
-// mise en place d'une modification simple pour test de PR avec blocage de ci
