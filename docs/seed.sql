@@ -1,12 +1,28 @@
--- Jeu de données de test commun à toute l'équipe (compatible avec docs/MPD.sql)
--- 1 atelier · 5 comptes · 6 étapes · 8 modèles de pièce · 30 commandes · ~75 tickets
--- Ordre imposé par les clés étrangères : d'abord les tables référencées, ensuite celles qui les référencent.
+-- Jeu de données de démonstration commun à toute l'équipe.
+-- 1 atelier · 5 comptes · 30 commandes · 76 tickets.
+--
+-- Prérequis :
+-- Le schéma (docs/MPD.sql) et les données de référence
+-- (docker/postgres/init.sql) doivent être initialisés.
+--
+-- Les étapes de fabrication et les modèles de pièce sont
+-- automatiquement insérés lors de l'initialisation de PostgreSQL.
+--
+-- À exécuter uniquement sur une base de développement neuve,
+-- sans organisation, utilisateur, commande ou ticket préexistant.
+-- Les identifiants utilisés supposent des séquences initialisées à 1.
+
+BEGIN;
 
 -- Atelier
-INSERT INTO organisation (nom) VALUES ('Atelier Claire Martin');
 
--- Comptes : 1 Administrateur, 4 Collaborateurs
--- Mot de passe de test pour tous les comptes : ceramique (haché avec password_hash() de PHP, jamais en clair)
+INSERT INTO organisation (nom) VALUES
+ ('Atelier Claire Martin');
+
+-- Comptes : 1 Administrateur, 4 Collaborateurs.
+-- Mot de passe de démonstration : ceramique.
+-- Les mots de passe sont stockés sous forme de hash.
+
 INSERT INTO utilisateur (identifiant, mdp, email, nom, organisation_id, role) VALUES
  ('claire', '$2y$10$pLmg3szwTg.VwQQ4VlGfmO5YKGTNCZiSBbDqs553hgVOswi0B4Dza', 'claire@atelier.fr', 'Claire Martin', 1, 'Administrateur'),
  ('hugo', '$2y$10$pLmg3szwTg.VwQQ4VlGfmO5YKGTNCZiSBbDqs553hgVOswi0B4Dza', 'hugo@atelier.fr', 'Hugo Bernard', 1, 'Collaborateur'),
@@ -14,33 +30,9 @@ INSERT INTO utilisateur (identifiant, mdp, email, nom, organisation_id, role) VA
  ('lea', '$2y$10$pLmg3szwTg.VwQQ4VlGfmO5YKGTNCZiSBbDqs553hgVOswi0B4Dza', 'lea@atelier.fr', 'Léa Fontaine', 1, 'Collaborateur'),
  ('malik', '$2y$10$pLmg3szwTg.VwQQ4VlGfmO5YKGTNCZiSBbDqs553hgVOswi0B4Dza', 'malik@atelier.fr', 'Malik Benali', 1, 'Collaborateur');
 
--- Étapes de fabrication : 9 étapes, décidées en équipe le 13/11. L'affichage suit la colonne "ordre".
--- Les 6 étapes d'origine sont insérées en premier pour garder les id 1 à 6 utilisés par les tickets plus bas.
--- Les 3 ajoutées prennent les id 7, 8 et 9 : même résultat que docs/migration-etapes.sql sur une base existante.
-INSERT INTO etape (nom, ordre) VALUES
- ('Façonnage', 2),
- ('Séchage', 3),
- ('Cuisson biscuit', 5),
- ('Émaillage', 6),
- ('Cuisson émail', 7),
- ('Terminé', 8),
- ('À faire', 1),
- ('Décor', 4),
- ('Perte', 9);
+-- 30 commandes créées par Claire (Administrateur, id 1).
+-- Répartition : 8 livrées, 5 terminées, 12 en cours, 5 à faire.
 
--- Modèles de pièce
-INSERT INTO piece (nom) VALUES
- ('Tasse'),
- ('Bol'),
- ('Assiette'),
- ('Vase'),
- ('Saladier'),
- ('Mug'),
- ('Théière'),
- ('Plat');
-
--- 30 commandes créées par Claire (Admin, id 1), de septembre à novembre 2026
--- Répartition des statuts : 8 livrées, 5 terminées, 12 en cours, 5 à faire
 INSERT INTO commande (nom_client, date_creation, statut, utilisateur_id) VALUES
  ('Café Lumière', '2026-09-01', 'livree', 1),
  ('Restaurant Le Potager', '2026-09-03', 'livree', 1),
@@ -73,10 +65,21 @@ INSERT INTO commande (nom_client, date_creation, statut, utilisateur_id) VALUES
  ('Mme Laurent', '2026-10-30', 'a_faire', 1),
  ('Traiteur Les Délices', '2026-11-02', 'a_faire', 1);
 
--- Tickets : une ligne = une pièce à fabriquer dans une commande
--- utilisateur_id = artisan assigné (NULL = pas encore assigné) ; etape_id = étape actuelle de la pièce
--- Commandes livrées ou terminées : toutes les pièces sont à l'étape Terminé (6)
--- Commandes à faire : pièces au Façonnage (1), pas encore assignées
+-- Tickets : une ligne correspond à une pièce à fabriquer.
+-- utilisateur_id : artisan assigné (NULL si non assigné).
+-- etape_id : étape actuelle de fabrication.
+--
+-- Identifiants des étapes définis dans docker/postgres/init.sql :
+-- 1 : Façonnage
+-- 2 : Séchage
+-- 3 : Cuisson biscuit
+-- 4 : Émaillage
+-- 5 : Cuisson émail
+-- 6 : Terminé
+-- 7 : À faire
+-- 8 : Décor
+-- 9 : Perte
+
 INSERT INTO commande_ticket (commande_id, piece_id, etape_id, utilisateur_id) VALUES
  (1, 1, 6, 4),          -- commande 1 : Tasse, Terminé
  (2, 4, 6, 3),          -- commande 2 : Vase, Terminé
@@ -143,14 +146,16 @@ INSERT INTO commande_ticket (commande_id, piece_id, etape_id, utilisateur_id) VA
  (24, 6, 1, NULL),      -- commande 24 : Mug, Façonnage
  (25, 5, 4, 3),         -- commande 25 : Saladier, Émaillage
  (25, 3, 5, NULL),      -- commande 25 : Assiette, Cuisson émail
- (26, 4, 1, NULL),      -- commande 26 : Vase, Façonnage
- (26, 8, 1, NULL),      -- commande 26 : Plat, Façonnage
- (26, 7, 1, NULL),      -- commande 26 : Théière, Façonnage
- (26, 4, 1, NULL),      -- commande 26 : Vase, Façonnage
- (27, 2, 1, NULL),      -- commande 27 : Bol, Façonnage
- (28, 6, 1, NULL),      -- commande 28 : Mug, Façonnage
- (28, 7, 1, NULL),      -- commande 28 : Théière, Façonnage
- (28, 7, 1, NULL),      -- commande 28 : Théière, Façonnage
- (28, 8, 1, NULL),      -- commande 28 : Plat, Façonnage
- (29, 2, 1, NULL),      -- commande 29 : Bol, Façonnage
- (30, 7, 1, NULL);      -- commande 30 : Théière, Façonnage
+ (26, 4, 7, NULL),      -- commande 26 : Vase, À faire
+ (26, 8, 7, NULL),      -- commande 26 : Plat, À faire
+ (26, 7, 7, NULL),      -- commande 26 : Théière, À faire
+ (26, 4, 7, NULL),      -- commande 26 : Vase, À faire
+ (27, 2, 7, NULL),      -- commande 27 : Bol, À faire
+ (28, 6, 7, NULL),      -- commande 28 : Mug, À faire
+ (28, 7, 7, NULL),      -- commande 28 : Théière, À faire
+ (28, 7, 7, NULL),      -- commande 28 : Théière, À faire
+ (28, 8, 7, NULL),      -- commande 28 : Plat, À faire
+ (29, 2, 7, NULL),      -- commande 29 : Bol, À faire
+ (30, 7, 7, NULL);      -- commande 30 : Théière, À faire
+
+COMMIT;
