@@ -9,8 +9,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
   const [etapes, setEtapes] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
-  const [status, setStatus] = useState("");
+  const [rechargement, setRechargement] = useState(0); // incrémenté pour relancer le chargement
   const [enCours, setEnCours] = useState(null); // carte en cours d'envoi au back
   const [ticketGlisse, setTicketGlisse] = useState(null); // carte en train d'être glissée
   const [colonneSurvolee, setColonneSurvolee] = useState(null); // colonne sous la souris pendant le glisser
@@ -22,10 +21,10 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
   const [toast, setToast] = useState(null);
   const [modalFinalisation, setModalFinalisation] = useState(false);
 
-  const showToast = (type, message) => {
+  const showToast = useCallback((type, message) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 3000); // disparaît après 3 s
-  };
+  }, []);
 
   const chargerUtilisateurs = () => {
     fetch("/api/utilisateurs", {
@@ -37,28 +36,35 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
       .then(data => setUtilisateurs(data.utilisateurs));
   };
 
-  const chargerKanban = useCallback(async () => {
-    try {
-      const response = await fetch("/api/tickets?id=" + commandeId);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Chargement impossible");
-      }
-
-      setEtapes(data.etapes);
-      setTickets(data.tickets);
-    } catch (error) {
-      showToast("error", error.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [commandeId]);
-
-  // [commandeId] : on recharge si la commande change
+  // On recharge si la commande change ou si "rechargement" est incrémenté.
+  // Les setState sont appelés dans des callbacks (.then), pas directement dans l'effet.
   useEffect(() => {
-    chargerKanban();
-  }, [chargerKanban])
+    let annule = false; // évite de mettre à jour un composant démonté
+
+    fetch("/api/tickets?id=" + commandeId)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Chargement impossible");
+        }
+        return data;
+      })
+      .then((data) => {
+        if (annule) return;
+        setEtapes(data.etapes);
+        setTickets(data.tickets);
+      })
+      .catch((error) => {
+        if (!annule) showToast("error", error.message);
+      })
+      .finally(() => {
+        if (!annule) setLoading(false);
+      });
+
+    return () => {
+      annule = true;
+    };
+  }, [commandeId, rechargement, showToast]);
 
   async function changerEtape(ticketId, etapeId) {
     setEnCours(ticketId);
@@ -203,7 +209,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         "success",
         utilisateurSelectionne === "aucun" ? "Utilisateur désassigné !" : "Utilisateur assigné !"
       );
-      chargerKanban(); // Recharge les tickets
+      setRechargement((n) => n + 1); // Recharge les tickets
       setTicketSelectionne(null); // Sort de la modal
     } else {
       showToast("error", "Erreur lors de l'assignation");
@@ -296,12 +302,6 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           +
         </button>
       </header>
-      {message && (
-        <p role="status" className={`connection-message ${status}`}>
-          {message}
-        </p>
-      )}
-
       {modalFinalisation && (
         <div className="modal-fond">
           <div className="modal" role="dialog" aria-modal="true">
@@ -339,7 +339,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         <div className="modal-fond">
           <div className="modal" role="dialog" aria-modal="true">
             <p>
-              " {ticketPerdu.piece} " est perdue. Recréer la pièce dans "À faire" ?
+              "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
             </p>
             <button onClick={recreerPiece}>Oui, recréer</button>
             <button onClick={() => setTicketPerdu(null)}>Non</button>

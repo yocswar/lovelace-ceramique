@@ -1,7 +1,7 @@
 // FormulaireCommande.jsx : création d'une commande (nom du client + pièces à fabriquer)
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getToken } from "../FormulaireConnexion/FormulaireConnexion";
+import { getToken } from "../../utils/auth.js";
 import "./FormulaireCommande.css";
 import IconePlus from "../IconePlus/IconePlus";
 import EcranSucces from "../EcranSucces/EcranSucces";

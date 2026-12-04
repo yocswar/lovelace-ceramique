@@ -43,6 +43,8 @@ export default function EcranSucces({ titre, message, libelleBouton, onContinuer
         {titre}
       </h1>
 
+      {message && <p className="ecran-succes__message">{message}</p>}
+
       <button type="button" className="btn btn--plein" onClick={onContinuer}>
         {libelleBouton}
       </button>

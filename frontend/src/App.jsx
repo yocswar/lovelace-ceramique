@@ -1,6 +1,7 @@
 // App.jsx
 import { Routes, Route, Navigate } from "react-router-dom";
-import FormulaireConnexion, { getToken } from "./components/FormulaireConnexion/FormulaireConnexion";
+import FormulaireConnexion from "./components/FormulaireConnexion/FormulaireConnexion";
+import { getToken } from "./utils/auth.js";
 import FormulaireOrganisation from "./components/FormulaireOrganisation/FormulaireOrganisation";
 import Accueil from "./components/Accueil/Accueil";
 import Header from "./components/Header/Header";

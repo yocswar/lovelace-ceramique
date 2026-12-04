@@ -14,6 +14,7 @@ use App\Models\PieceModel;
 use App\Models\TicketModel;
 use App\Models\CommandeModel;
 use App\Views\TicketView;
+use App\Services\TicketValidator;
 
 use PDO;
 use Throwable;
@@ -268,13 +269,9 @@ final class TicketController
         $pieceId = (int) ($data['piece_id'] ?? 0);
         $quantite = (int) ($data['quantite'] ?? 0);
 
-        if ($commandeId <= 0 || $pieceId <= 0) {
-            $this->view->error(400, 'Commande ou pièce invalide');
-            return;
-        }
-
-        if ($quantite < 1 || $quantite > self::QUANTITE_MAX) {
-            $this->view->error(400, 'La quantité doit être comprise entre 1 et ' . self::QUANTITE_MAX);
+        $erreurs = (new TicketValidator())->validerAjout($commandeId, $pieceId, $quantite);
+        if ($erreurs !== []) {
+            $this->view->error(400, $erreurs[0]);
             return;
         }
 
