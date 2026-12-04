@@ -292,7 +292,22 @@ docker run --rm lovelace-frontend:dev npm test -- --run
 
 ## 11. Tests et couverture du backend
 
-PHPUnit exécute les tests ; Xdebug mesure la couverture. Prérequis : services Docker démarrés, dépendances Composer installées dans le conteneur PHP, shell POSIX (Linux, macOS ou WSL).
+PHPUnit exécute les tests ; Xdebug mesure la couverture. Prérequis : services Docker démarrés et dépendances Composer installées dans le conteneur PHP.
+
+Les commandes dépendent du système :
+
+- **Windows** (PowerShell / CMD) : commandes `docker compose exec` directes.
+- **macOS et Linux** (ou Windows avec WSL) : script `./scripts/backend.sh`, qui nécessite un shell POSIX.
+
+### Windows
+
+```bash
+docker compose exec php composer install
+docker compose exec php composer test
+docker compose exec php composer test:coverage
+```
+
+### macOS et Linux
 
 | Commande | Description |
 | -------- | ----------- |
@@ -307,7 +322,9 @@ docker compose exec --user "$(id -u):$(id -g)" -e COMPOSER_HOME="/tmp/composer-$
 docker compose exec --user "$(id -u):$(id -g)" -e COMPOSER_HOME="/tmp/composer-$(id -u)" php composer test:coverage
 ```
 
-**Rapports :** texte (terminal), HTML (`backend/coverage/html/index.html`) et Clover XML (`backend/coverage/clover.xml`, exploitable par des outils de qualité). Ces fichiers et les caches PHPUnit sont exclus de Git et du contexte Docker.
+### Rapports de couverture
+
+Texte (terminal), HTML (`backend/coverage/html/index.html`) et Clover XML (`backend/coverage/clover.xml`, exploitable par des outils de qualité). Ces fichiers et les caches PHPUnit sont exclus de Git et du contexte Docker.
 
 ## 12. Intégration continue (CI)
 
