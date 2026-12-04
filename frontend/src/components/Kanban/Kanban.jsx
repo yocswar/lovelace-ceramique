@@ -339,7 +339,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         <div className="modal-fond">
           <div className="modal" role="dialog" aria-modal="true">
             <p>
-              " {ticketPerdu.piece} " est perdue. Recréer la pièce dans "À faire" ?
+              "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
             </p>
             <button onClick={recreerPiece}>Oui, recréer</button>
             <button onClick={() => setTicketPerdu(null)}>Non</button>
