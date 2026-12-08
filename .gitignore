@@ -30,3 +30,5 @@ coverage/
 /php_xdebug-*/
 /*.zip
 
+# Sauvegardes locales de PostgreSQL
+/backup-*.sql
