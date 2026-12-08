@@ -1,28 +1,6 @@
-accueil-loading {
-  padding: 0.5rem 1rem;
-  color: #666;
-  font-style: italic;
+section.accueil-section {
+    display: flex;
+    gap: 20px;
+    justify-content: right;
+    margin-bottom: 20px;
 }
-
-.accueil-message {
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-}
-.accueil-message--success {
-  background: #e6f7e6;
-  color: #1a6b1a;
-}
-.accueil-message--error {
-  background: #fdecea;
-  color: #a31616;
-}
-
-.accueil-utilisateurs {
-  padding: 0.5rem 1rem;
-}
-.accueil-utilisateurs ul {
-  list-style: none;
-  padding: 0;
-}
-.accueil-utilisateurs li {
-  padding: 0.25rem 0;

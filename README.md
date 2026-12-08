@@ -182,6 +182,28 @@ JWT_SECRET=<valeur-générée-par-la-commande>
 
 > Chaque développeur génère **sa propre** valeur. Ne pas réutiliser une valeur d'exemple trouvée dans de la documentation et ne jamais partager ni commiter un secret réel.
 
+**Données de démonstration (facultatif)**
+
+Le fichier `.env` permet de choisir si la base doit contenir
+des données de démonstration lors de sa première initialisation :
+
+```dotenv
+POSTGRES_SEED_DEMO=true
+```
+
+| Valeur | Comportement |
+| ------ | ------------ |
+| `true` | Charge les données de démonstration. |
+| `false` | Initialise une base sans données métier. |
+| Non définie | Comportement identique à `false`. |
+
+Dans tous les cas, les tables, les étapes de fabrication et
+les modèles de pièce sont automatiquement créés.
+
+Cette variable n'est prise en compte que lors de l'initialisation
+d'un nouveau volume PostgreSQL. Sa modification n'affecte pas
+les données d'une base existante.
+
 ### Étape 3 — Démarrer les services Docker
 
 Vérifier que `docker compose` et `docker buildx` sont bien installés (voir [Prérequis](#prérequis)), puis, depuis la racine du dépôt :
@@ -199,7 +221,17 @@ docker compose ps
 | PostgreSQL | `postgres:5432` | Nom d'hôte interne Docker ; port hôte configurable |
 | pgAdmin | http://localhost:5050 | Interface d'administration |
 
-Les ports dépendent des variables du fichier `.env`. Vérifier que PostgreSQL est **healthy** dans `docker compose ps`.
+Les ports dépendent des variables du fichier `.env`. Vérifier que
+PostgreSQL est **healthy** dans `docker compose ps`.
+
+Lors du premier démarrage avec un volume PostgreSQL neuf,
+le schéma et les données de référence sont automatiquement
+initialisés. Les données de démonstration sont également chargées
+si `POSTGRES_SEED_DEMO=true`.
+
+Le healthcheck PostgreSQL utilise une connexion TCP afin
+d'attendre le démarrage du serveur définitif avant le lancement
+des services dépendants.
 
 Le service `frontend` construit l'image `lovelace-frontend:dev` à partir de `frontend/Dockerfile` (`node:24-alpine`). Toutes les dépendances npm, y compris les outils de test, sont installées lors du build avec `npm ci --include=dev`, à partir du `package-lock.json`. Le serveur Vite démarre automatiquement avec le conteneur. Aucune commande `npm install` ou `npm run dev` n'est nécessaire sur la machine hôte.
 
@@ -264,29 +296,123 @@ Puis, dans **Register → Server**, renseigner :
 
 **Important :** dans pgAdmin exécuté sous Docker, l'hôte est **`postgres`**, et non `localhost`. Les identifiants de PostgreSQL doivent correspondre aux valeurs effectives de `.env` et de la base initialisée.
 
-### Étape 6 — Créer les tables et alimenter la base
+### Étape 6 — Initialisation et mise à jour de la base de données
 
-Ces commandes se lancent **depuis le terminal**, à la racine du dépôt, avec les services Docker démarrés. L'étape 6.1 est **obligatoire** ; l'étape 6.2 (données de démonstration) est recommandée pour développer.
+**6.1 — Initialisation automatique d'une nouvelle base**
 
-**6.1 — Créer les tables (`docs/MPD.sql`) — obligatoire**
+Lors du premier démarrage avec un volume PostgreSQL neuf,
+Docker exécute automatiquement les scripts suivants :
+
+| Ordre | Fichier | Responsabilité |
+| ----- | ------- | -------------- |
+| 1 | `docs/MPD.sql` | Création du schéma, des tables, des types et des contraintes. |
+| 2 | `docker/postgres/init.sql` | Insertion des 9 étapes de fabrication et des 8 modèles de pièce. |
+| 3 | `docker/postgres/seed.sh` | Chargement conditionnel des données de démonstration. |
+
+Le script `seed.sh` exécute `docs/seed.sql` uniquement si
+`POSTGRES_SEED_DEMO=true` dans `.env`.
+
+Aucune commande SQL manuelle n'est nécessaire pour une nouvelle
+installation.
+
+Les scripts d'initialisation ne sont exécutés qu'une seule fois,
+lors de la création de la base PostgreSQL. Les redémarrages
+suivants conservent les données existantes.
+
+**6.2 — Données de démonstration**
+
+Lorsque `POSTGRES_SEED_DEMO=true`, la base contient :
+
+- 1 organisation.
+- 5 comptes utilisateurs.
+- 30 commandes.
+- 76 tickets.
+
+Les comptes suivants sont disponibles pour tester l'application :
+
+| Identifiant | Rôle |
+| ----------- | ---- |
+| `claire` | Administrateur |
+| `hugo` | Collaborateur |
+| `ines` | Collaborateur |
+| `lea` | Collaborateur |
+| `malik` | Collaborateur |
+
+Mot de passe de démonstration commun : `ceramique`.
+
+Ces comptes sont exclusivement destinés au développement
+et ne doivent jamais être chargés en production.
+
+**6.3 — Mise à jour d'une base existante**
+
+Les scripts d'initialisation automatique ne modifient pas
+une base PostgreSQL déjà initialisée.
+
+Pour une base existante utilisant l'ancien schéma du projet,
+les migrations suivantes permettent de mettre à jour sa structure
+et ses étapes de fabrication sans supprimer les données métier.
+
+Avant toute migration, arrêter les opérations d'écriture
+dans l'application et effectuer une sauvegarde de la base.
+
+Depuis la racine du dépôt :
 
 ```bash
-docker compose cp docs/MPD.sql postgres:/tmp/lovelace-ceramique-MPD.sql
-docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/lovelace-ceramique-MPD.sql'
+(
+  umask 077
+  docker compose exec -T postgres sh -c \
+    'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    > backup-before-migration.sql
+)
 ```
 
-**6.2 — Alimenter la base avec les données de test (`docs/seed.sql`)**
+Vérifier que la sauvegarde a été créée correctement avant
+de poursuivre. Conserver ce fichier dans un emplacement sécurisé
+et ne jamais le commiter.
 
-À lancer **après** la création des tables :
+Appliquer ensuite la migration du schéma :
 
 ```bash
-docker compose cp docs/seed.sql postgres:/tmp/lovelace-ceramique-seed.sql
-docker compose exec postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/lovelace-ceramique-seed.sql'
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docs/migration-statut-commande.sql
 ```
 
-> Le nom du fichier copié dans le conteneur doit être **identique** dans la commande `cp` et dans la commande `psql -f`. Avec `ON_ERROR_STOP=1`, le script s'arrête à la première erreur ; relancer un script déjà appliqué peut échouer (tables ou données déjà existantes).
+Puis la migration des étapes de fabrication :
 
-Pour vérifier le résultat, ouvrir pgAdmin (étape 5) : les tables doivent apparaître dans **Databases → lovelace → Schemas → public → Tables**.
+```bash
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docs/migration-etapes.sql
+```
+
+Ces migrations sont conçues pour le schéma historique du projet
+et conservent les identifiants des étapes existantes ainsi que
+les données métier.
+
+Elles ne sont pas nécessaires pour une nouvelle installation.
+
+Ne pas exécuter `docs/seed.sql` sur une base contenant déjà
+des données métier. Ce script n'est pas idempotent et suppose
+une base neuve avec les séquences d'identifiants initiales.
+
+**6.4 — Vérifier l'état de la base**
+
+Vérifier les tables :
+
+```bash
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'
+```
+
+Vérifier les étapes de fabrication :
+
+```bash
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, nom, ordre FROM etape ORDER BY ordre;"'
+```
+
+La base doit contenir les 6 tables du projet, les 9 étapes
+de fabrication et les 8 modèles de pièce.
+
+Il est également possible de consulter ces données dans pgAdmin :
+**Databases → lovelace → Schemas → public → Tables**,
+si le nom de la base correspond à la configuration par défaut.
+
 
 ### Étape 7 — Tester l'inscription et la connexion
 
@@ -312,7 +438,14 @@ Si l'inscription ou la connexion échoue, consulter le [dépannage](#dépannage-
 - **Services Docker :** depuis la racine du dépôt, `docker compose down`.
 - **Redémarrage :** `docker compose up --build -d`.
 
-Ne pas utiliser `docker compose down -v` pour un arrêt normal : l'option `-v` supprime les volumes Docker et peut entraîner une perte de données PostgreSQL (il faudra alors rejouer l'étape 6).
+> **Attention :** ne pas utiliser `docker compose down -v`
+> pour un arrêt normal. L'option `-v` supprime les volumes Docker
+> du projet et peut entraîner une perte définitive des données
+> PostgreSQL.
+>
+> Lors du démarrage suivant, une nouvelle base sera automatiquement
+> initialisée selon la configuration de `.env`, mais les anciennes
+> données ne seront pas restaurées.
 
 ### Dépannage rapide
 
@@ -327,7 +460,10 @@ Ne pas utiliser `docker compose down -v` pour un arrêt normal : l'option `-v` s
 | Erreur PHP / Nginx | `docker compose logs php` et `docker compose logs nginx` |
 | Classe PHP introuvable | `docker compose exec php composer dump-autoload` |
 | Erreur d'authentification / JWT | `JWT_SECRET` renseigné dans `.env` (43 caractères minimum), puis `docker compose up -d` |
-| Erreur `psql` : fichier introuvable | Le nom du fichier est identique dans `docker compose cp` et dans `psql -f` |
+| Tables PostgreSQL absentes | Vérifier les logs avec `docker compose logs postgres` et déterminer si le volume était déjà initialisé. |
+| Données de démonstration absentes | Vérifier `POSTGRES_SEED_DEMO` dans `.env` et l'état du volume PostgreSQL. |
+| Erreur de schéma sur une base existante | Vérifier si les migrations de la section 6.3 sont nécessaires. |
+| Échec de l'initialisation PostgreSQL | Consulter `docker compose logs postgres` avant toute intervention sur les volumes. |
 
 ```bash
 curl -i http://localhost:8080/api/healthcheck
