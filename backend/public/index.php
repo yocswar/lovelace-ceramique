@@ -165,6 +165,34 @@ switch ($path) {
         }
         break;
 
+    // Administration des membres d'une organisation.
+    case '/api/membres':
+        $controller = new UtilisateurController();
+
+        switch ($method) {
+            case 'GET':
+                $controller->listerMembres();
+                break;
+
+            case 'POST':
+                $controller->creerMembre();
+                break;
+
+            default:
+                header('Allow: GET, POST');
+                header('Content-Type: application/json; charset=utf-8');
+
+                http_response_code(405);
+
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Méthode non autorisée',
+                ]);
+                break;
+        }
+
+        break;
+
     default:
         http_response_code(404);
 

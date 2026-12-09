@@ -24,8 +24,8 @@ final class UtilisateurModel
     ): int {
         $stmt = $this->pdo->prepare(
             'INSERT INTO utilisateur (identifiant, mdp, email, nom, organisation_id, role)
-             VALUES (:identifiant, :mdp, :email, :nom, :organisation_id, :role)
-             RETURNING id'
+            VALUES (:identifiant, :mdp, :email, :nom, :organisation_id, :role)
+            RETURNING id'
         );
         $stmt->execute([
             'identifiant' => $identifiant,
@@ -105,6 +105,23 @@ final class UtilisateurModel
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(['id' => $idConnecte]);
+
+        return $stmt->fetchAll();
+    }
+
+    // Liste les membres d'une organisation pour son administration.
+    public function listerMembres(int $organisationId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, identifiant, nom, email, role
+            FROM utilisateur
+            WHERE organisation_id = :organisation_id
+            ORDER BY nom, id'
+        );
+
+        $stmt->execute([
+            'organisation_id' => $organisationId,
+        ]);
 
         return $stmt->fetchAll();
     }
