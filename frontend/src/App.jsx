@@ -1,6 +1,8 @@
 // App.jsx
+import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import FormulaireConnexion, { getToken } from "./components/FormulaireConnexion/FormulaireConnexion";
+import FormulaireConnexion from "./components/FormulaireConnexion/FormulaireConnexion";
+import { verifToken } from "./utils/auth.js";
 import FormulaireOrganisation from "./components/FormulaireOrganisation/FormulaireOrganisation";
 import Accueil from "./components/Accueil/Accueil";
 import Header from "./components/Header/Header";
@@ -9,7 +11,27 @@ import "./App.css";
 
 // Bloque l'accès aux pages privées si l'utilisateur n'a pas de token
 function RouteProtegee({ children }) {
-  if (!getToken()) {
+  // null = vérification en cours, true = connecté, false = non connecté
+  const [estConnecte, setEstConnecte] = useState(null);
+
+  useEffect(() => {
+    let annule = false;
+
+    verifToken().then((resultat) => {
+      if (!annule) setEstConnecte(Boolean(resultat));
+    });
+
+    // Évite de mettre à jour l'état si le composant est démonté entre-temps
+    return () => {
+      annule = true;
+    };
+  }, []);
+
+  if (estConnecte === null) {
+    return <p>Chargement…</p>; // ou un spinner
+  }
+
+  if (!estConnecte) {
     return <Navigate to="/connexion" replace />;
   }
 

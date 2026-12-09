@@ -12,13 +12,13 @@ namespace App\Controllers;
 use App\Models\CommandeModel;
 use App\Models\PieceModel;
 use App\Services\JwtAuth;
+use App\Services\CommandeValidator;
 use App\Views\CommandeView;
 use PDO;
 use Throwable;
 
 final class CommandeController
 {
-    private const QUANTITE_MAX = 50; // garde-fou contre une faute de frappe (500 au lieu de 5)
 
     private CommandeView $view;
 
@@ -76,29 +76,19 @@ final class CommandeController
             return;
         }
 
-        // --- Validation des données ---
         $nomClient = trim((string) ($payload['nom_client'] ?? ''));
-        if ($nomClient === '' || mb_strlen($nomClient) > 100) {
-            $this->view->error(422, 'Le nom du client est obligatoire (100 caractères maximum)');
+        $pieces = (array) ($payload['pieces'] ?? []);
+
+        $erreurs = (new CommandeValidator())->valider($nomClient, $pieces);
+        if ($erreurs !== []) {
+            $this->view->error(422, $erreurs[0]);
             return;
         }
 
-        $lignes = [];
-        foreach ((array) ($payload['pieces'] ?? []) as $ligne) {
-            $pieceId = (int) ($ligne['piece_id'] ?? 0);
-            $quantite = (int) ($ligne['quantite'] ?? 0);
-
-            if ($pieceId <= 0 || $quantite < 1 || $quantite > self::QUANTITE_MAX) {
-                $this->view->error(422, 'Chaque pièce doit avoir un identifiant valide et une quantité entre 1 et ' . self::QUANTITE_MAX);
-                return;
-            }
-            $lignes[] = ['piece_id' => $pieceId, 'quantite' => $quantite];
-        }
-
-        if ($lignes === []) {
-            $this->view->error(422, 'Une commande doit contenir au moins une pièce');
-            return;
-        }
+        $lignes = array_map(
+            fn ($ligne) => ['piece_id' => (int) $ligne['piece_id'], 'quantite' => (int) $ligne['quantite']],
+            $pieces,
+        );
 
         try {
             /** @var PDO $pdo */
@@ -124,6 +114,35 @@ final class CommandeController
         } catch (Throwable $e) {
             error_log($e->getMessage());
             $this->view->error(500, 'Impossible de créer la commande');
+        }
+    }
+
+    public function finaliser(): void
+    {
+        $utilisateur = JwtAuth::utilisateurConnecte();
+
+        if ($utilisateur === null) {
+            $this->view->error(401, 'Authentification requise');
+            return;
+        }
+
+        $data = json_decode(file_get_contents('php://input'), true);
+        $commandeId = (int) ($data['id'] ?? 0);
+
+        try {
+            $pdo = require __DIR__ . '/../config/db.php';
+            $commandeModel = new CommandeModel($pdo);
+
+            if (!$commandeModel->finaliserCommande($commandeId, (int) $utilisateur['sub'])) {
+                $this->view->error(400, 'Impossible de finaliser la commande');
+                return;
+            }
+
+            $this->view->finalisee($commandeId);
+
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $this->view->error(500, 'Erreur lors de la finalisation');
         }
     }
 }

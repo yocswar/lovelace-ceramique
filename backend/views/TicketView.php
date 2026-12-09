@@ -14,13 +14,14 @@ final class TicketView
     }
 
     // US.12 : confirme le changement et renvoie la nouvelle étape, pour que React déplace la carte
-    public function etapeChangee(int $ticketId, array $etape): void
+    public function etapeChangee(int $ticketId, array $etape, string $statutCommande): void
     {
         $this->send(200, [
             'status' => 'ok',
             'message' => 'Pièce passée à l\'étape : ' . $etape['nom'],
             'ticket_id' => $ticketId,
             'etape' => $etape,
+            'statut_commande' => $statutCommande,
         ]);
     }
 
@@ -31,6 +32,27 @@ final class TicketView
             'status' => 'ok',
             'message' => 'Nouvelle pièce créée dans À faire',
             'ticket_id' => $nouvelId,
+        ]);
+    }
+        // US.16 : confirme la suppression ; React retire la carte du Kanban
+    public function ticketSupprime(int $ticketId, string $statutCommande): void
+    {
+        $this->send(200, [
+            'status' => 'ok',
+            'message' => 'Ticket supprimé',
+            'ticket_id' => $ticketId,
+            'statut_commande' => $statutCommande,
+        ]);
+    }
+    
+    // Ajout d'une pièce : 201 = créé ; React recharge le Kanban de la commande
+    public function ticketsCrees(array $ids): void
+    {
+        $nb = count($ids);
+        $this->send(201, [
+            'status' => 'ok',
+            'message' => $nb . ' pièce(s) ajoutée(s) dans À faire',
+            'ticket_ids' => $ids,
         ]);
     }
 

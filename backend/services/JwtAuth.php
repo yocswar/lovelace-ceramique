@@ -31,4 +31,24 @@ final class JwtAuth
             return null;
         }
     }
+
+        // Symétrique de utilisateurConnecte() : un seul endroit sait fabriquer et lire le jeton.
+    public static function creerToken(array $utilisateur): ?string
+    {
+        $secret = getenv('JWT_SECRET');
+        if ($secret === false || $secret === '') {
+            return null;
+        }
+
+        $maintenant = time();
+        $claims = [
+            'sub' => (int) $utilisateur['id'],
+            'identifiant' => $utilisateur['identifiant'],
+            'role' => $utilisateur['role'],
+            'iat' => $maintenant,
+            'exp' => $maintenant + 60 * 60 * 8,
+        ];
+
+        return JWT::encode($claims, $secret, 'HS256');
+    }
 }

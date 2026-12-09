@@ -5,10 +5,30 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\UtilisateurModel;
-use Firebase\JWT\JWT;
+use App\Services\JwtAuth;
 
 final class AuthController
 {
+    public function verifConnexion(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $utilisateur = JwtAuth::utilisateurConnecte();
+        if ($utilisateur === null) {
+            http_response_code(401);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Authentification requise',
+            ]);
+            return;
+        }
+
+        http_response_code(200);
+        echo json_encode([
+            'status' => 'ok'
+        ]);
+    }
+
     public function connexion(): void
     {
         header('Content-Type: application/json; charset=utf-8');
@@ -50,20 +70,11 @@ final class AuthController
                 return;
             }
 
-            $secret = getenv('JWT_SECRET');
-            if ($secret === false || $secret === '') {
+            $token = JwtAuth::creerToken($utilisateur);
+            if ($token === null) {
                 $this->repondreErreur(500, 'Configuration serveur incomplète');
                 return;
             }
-
-            $claims = [
-                'sub' => (int) $utilisateur['id'],
-                'identifiant' => $utilisateur['identifiant'],
-                'role' => $utilisateur['role'],
-                'iat' => time(),                 // émis maintenant
-                'exp' => time() + 60 * 60 * 8,   // expire dans 8 heures
-            ];
-            $token = JWT::encode($claims, $secret, 'HS256');
 
             http_response_code(200);
             echo json_encode([

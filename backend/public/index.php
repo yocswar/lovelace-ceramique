@@ -38,7 +38,14 @@ switch ($path) {
 
     case '/api/connexion':
         $controller = new AuthController();
-        $controller->connexion();
+        switch ($method) {
+            case 'GET':
+                $controller->verifConnexion();
+                break;
+            case 'POST':
+                $controller->connexion();
+                break;
+        }
         break;
 
     case '/api/healthcheck':
@@ -59,6 +66,9 @@ switch ($path) {
             case 'POST':
                 $controller->recreer();
                 break;
+            case 'DELETE':
+                $controller->supprimer();
+                break;
             default:
                 http_response_code(405);
                 echo json_encode([
@@ -77,6 +87,21 @@ switch ($path) {
         } else {
             http_response_code(405);
             echo json_encode(['message' => 'Méthode non autorisée']);
+        }
+
+        break;
+
+    case '/api/tickets/ajout':
+        $controller = new TicketController();
+
+        if ($method === 'POST') {
+            $controller->creer();
+        } else {
+            http_response_code(405);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Méthode non autorisée'
+            ]);
         }
 
         break;
@@ -107,6 +132,9 @@ switch ($path) {
                 break;
             case 'POST':
                 $controller->creer();
+                break;
+            case 'PATCH':
+                $controller->finaliser();
                 break;
             default:
                 http_response_code(405);
