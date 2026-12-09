@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+phpinfo.txt
 
 # Dépendances
 vendor/
@@ -14,10 +15,20 @@ dist-ssr/
 # Logs et caches
 *.log
 *.cache
-backend/.phpunit.result.cache
+
+# Rapports de tests et couverture
+coverage/
+.phpunit.cache/
 
 # Système et éditeurs
 .DS_Store
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+/ext/
+/php_xdebug-*/
+/*.zip
+
+# Sauvegardes locales de PostgreSQL
+/backup-*.sql

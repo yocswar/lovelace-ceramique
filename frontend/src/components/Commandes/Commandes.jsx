@@ -1,21 +1,22 @@
 import { useState, useEffect } from "react";
-import { getToken } from "../FormulaireConnexion/FormulaireConnexion";
+import { getToken } from "../../utils/auth.js";
 import Kanban from "../Kanban/Kanban";
 import AjouterPieceModal from "../AjouterPieceModal/AjouterPieceModal";
 import "./Commandes.css";
+import { affichageStatut } from "../../utils/affichageStatut";
 
-function affichageStatut(statut) {
-  switch (statut) {
-    case "a_faire":
-      return "À faire";
-    case "en_cours":
-      return "En cours";
-    case "a_finaliser":
-      return "À finaliser";
-    default:
-      return statut ?? "";
-  }
-}
+// function affichageStatut(statut) {
+//   switch (statut) {
+//     case "a_faire":
+//       return "À faire";
+//     case "en_cours":
+//       return "En cours";
+//     case "a_finaliser":
+//       return "À finaliser";
+//     default:
+//       return statut ?? "";
+//   }
+// }
 
 // Affichage des commandes qui contient un kanban par commande avec ses tickets propres
 function Commandes() {

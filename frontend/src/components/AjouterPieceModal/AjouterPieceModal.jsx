@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getToken } from "../FormulaireConnexion/FormulaireConnexion";
+import { getToken } from "../../utils/auth.js";
 import "./AjouterPieceModal.css";
 
 // Modale d'ajout d'une pièce à une commande (bouton « + » du header).

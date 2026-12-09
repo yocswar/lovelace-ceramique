@@ -89,9 +89,9 @@ function FormulaireConnexion() {
         return;
       }
  
-      const { token, utilisateur } = data;
-      
-      navigate("/", { state: { utilisateur } });
+      const { utilisateur } = data;
+
+      navigate(redirectTo, { state: { utilisateur } });
     } catch {
       setErreur(
         "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
@@ -126,7 +126,6 @@ function FormulaireConnexion() {
               type="text"
               name="identifiant"
               autoComplete="username"
-              inputMode="identifiant"
               required
               value={identifiant}
               onChange={(e) => setIdentifiant(e.target.value)}
@@ -169,14 +168,6 @@ function FormulaireConnexion() {
       
     </main>
   );
-}
-
-export function getToken() {
-  try {
-    return localStorage.getItem("token");
-  } catch {
-    return null;
-  }
 }
 
 export default FormulaireConnexion;
