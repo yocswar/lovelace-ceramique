@@ -7,7 +7,12 @@ import Header from "./components/Header/Header";
 import FormulaireCommande from "./components/FormulaireCommande/FormulaireCommande";
 import TableauDeBord from "./components/TableauDeBord/TableauDeBord";
 import AjoutUtilisateurForm from "./components/AjoutUtilisateurForm/AjoutUtilisateurForm";
-import { verifToken } from "./utils/auth.js";
+import {
+  getToken,
+  getUtilisateur,
+  estAdministrateur,
+  verifToken,
+} from "./utils/auth.js";
 import "./App.css";
 
 // Vérifie la session auprès du serveur avant d'afficher les pages privées.
@@ -19,7 +24,9 @@ function RouteProtegee({ children }) {
     let annule = false;
 
     verifToken().then((resultat) => {
-      if (!annule) setEstConnecte(Boolean(resultat));
+      if (!annule) {
+        setEstConnecte(Boolean(resultat));
+      }
     });
 
     // Évite de mettre à jour l'état si le composant est démonté.
@@ -27,6 +34,10 @@ function RouteProtegee({ children }) {
       annule = true;
     };
   }, []);
+
+  if (!getToken() || !getUtilisateur()) {
+    return <Navigate to="/connexion" replace />;
+  }
 
   if (estConnecte === null) {
     return <p>Chargement…</p>;
@@ -46,15 +57,7 @@ function RouteProtegee({ children }) {
 
 // Réserve les pages d'administration aux comptes administrateurs.
 function RouteAdministrateur({ children }) {
-  let utilisateur;
-
-  try {
-    utilisateur = JSON.parse(localStorage.getItem("utilisateur") || "null");
-  } catch {
-    return <Navigate to="/connexion" replace />;
-  }
-
-  if (utilisateur?.role !== "Administrateur") {
+  if (!estAdministrateur()) {
     return <Navigate to="/" replace />;
   }
 

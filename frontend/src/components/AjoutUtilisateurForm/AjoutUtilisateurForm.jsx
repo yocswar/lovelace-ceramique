@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./AjoutUtilisateurForm.css";
+import { getToken } from "../../utils/auth.js";
 
 const champsInitiaux = {
   nom: "",
@@ -49,7 +50,7 @@ export default function AjoutUtilisateurForm() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          Authorization: `Bearer ${getToken()}`,
         },
         body: JSON.stringify(donnees),
       });

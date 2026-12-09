@@ -1,15 +1,20 @@
 import { Link, useNavigate } from "react-router-dom";
 import LogoPotterPilot from "../LogoPotterPilot/LogoPotterPilot.jsx";
+import {
+  getUtilisateur,
+  estAdministrateur,
+  supprimerSession,
+} from "../../utils/auth.js";
 import "./Header.css";
 
 function Header() {
   const navigate = useNavigate();
 
   // Récupère les informations du compte connecté.
-  const utilisateur = JSON.parse(localStorage.getItem("utilisateur") || "null");
+  const utilisateur = getUtilisateur();
 
   const nomUtilisateur = utilisateur?.nom || "Utilisateur";
-  const estAdministrateur = utilisateur?.role === "Administrateur";
+  const administrateur = estAdministrateur();
 
   // Ferme le menu après le choix d'une action.
   function fermerMenu(event) {
@@ -17,8 +22,10 @@ function Header() {
   }
 
   function seDeconnecter() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("utilisateur");
+    if (!supprimerSession()) {
+      window.alert("Impossible de supprimer la session.");
+      return;
+    }
 
     navigate("/connexion", { replace: true });
   }
@@ -36,7 +43,7 @@ function Header() {
         </Link>
 
         <nav className="header_nav" aria-label="Navigation principale">
-          {estAdministrateur && (
+          {administrateur && (
             <details className="header_admin">
               <summary className="btn btn--contour">Administration</summary>
 
