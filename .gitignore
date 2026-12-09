@@ -15,11 +15,6 @@ dist-ssr/
 # Logs et caches
 *.log
 *.cache
-<<<<<<< HEAD
-backend/.phpunit.result.cache
-.github/
-
-=======
 
 # Rapports de tests et couverture
 coverage/
@@ -37,4 +32,3 @@ coverage/
 
 # Sauvegardes locales de PostgreSQL
 /backup-*.sql
->>>>>>> dev
