@@ -8,7 +8,8 @@ namespace App\Models;
 
 use PDO;
 
-final class TicketModel {
+final class TicketModel
+{
 
     public function __construct(private PDO $pdo) {}
 
@@ -20,13 +21,13 @@ final class TicketModel {
         $stmt = $this->pdo->prepare(
             "SELECT ct.id, ct.commande_id, c.nom_client, c.statut,
                     p.nom AS piece, ct.etape_id, u.nom AS artisan
-             FROM commande_ticket ct
-             JOIN commande c ON c.id = ct.commande_id
-             JOIN piece p ON p.id = ct.piece_id
-             JOIN etape e ON e.id = ct.etape_id
-             LEFT JOIN utilisateur u ON u.id = ct.utilisateur_id
-             WHERE c.statut IN ('a_faire', 'en_cours', 'a_finaliser') AND c.id = :commande_id AND ct.deleted_at IS NULL
-             ORDER BY e.ordre, c.id, ct.id"
+            FROM commande_ticket ct
+            JOIN commande c ON c.id = ct.commande_id
+            JOIN piece p ON p.id = ct.piece_id
+            JOIN etape e ON e.id = ct.etape_id
+            LEFT JOIN utilisateur u ON u.id = ct.utilisateur_id
+            WHERE c.statut IN ('a_faire', 'en_cours', 'a_finaliser') AND c.id = :commande_id AND ct.deleted_at IS NULL
+            ORDER BY e.ordre, c.id, ct.id"
         );
         $stmt->execute(['commande_id' => $commandeId]);
         return $stmt->fetchAll();
@@ -90,27 +91,32 @@ final class TicketModel {
         ]);
     }
 
+    // Vérifie que le ticket et les utilisateurs actifs appartiennent
+    // à la même organisation.
     public function verifierAssignation(
         int $ticketId,
         int $utilisateurId,
         int $connecteId
     ): bool {
         $sql = "SELECT 1
-                FROM commande_ticket t
-                JOIN commande c ON c.id = t.commande_id
-                JOIN utilisateur createur ON createur.id = c.utilisateur_id
-                JOIN utilisateur cible ON cible.id = :utilisateur_id
-                JOIN utilisateur connecte ON connecte.id = :connecte_id
-                WHERE t.id = :ticket_id
-                AND createur.organisation_id = connecte.organisation_id
-                AND cible.organisation_id = connecte.organisation_id";
+            FROM commande_ticket t
+            JOIN commande c ON c.id = t.commande_id
+            JOIN utilisateur createur ON createur.id = c.utilisateur_id
+            JOIN utilisateur cible ON cible.id = :utilisateur_id
+            JOIN utilisateur connecte ON connecte.id = :connecte_id
+            WHERE t.id = :ticket_id
+            AND t.deleted_at IS NULL
+            AND connecte.deleted_at IS NULL
+            AND cible.deleted_at IS NULL
+            AND createur.organisation_id = connecte.organisation_id
+            AND cible.organisation_id = connecte.organisation_id";
 
         $stmt = $this->pdo->prepare($sql);
 
         $stmt->execute([
             'ticket_id' => $ticketId,
             'utilisateur_id' => $utilisateurId,
-            'connecte_id' => $connecteId
+            'connecte_id' => $connecteId,
         ]);
 
         return $stmt->fetchColumn() !== false;
@@ -122,11 +128,11 @@ final class TicketModel {
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO commande_ticket (piece_id, commande_id, etape_id)
-             SELECT piece_id, commande_id,
+            SELECT piece_id, commande_id,
                     (SELECT id FROM etape ORDER BY ordre LIMIT 1)
-             FROM commande_ticket
-             WHERE id = :id
-             RETURNING id'
+            FROM commande_ticket
+            WHERE id = :id
+            RETURNING id'
         );
         $stmt->execute(['id' => $ticketPerduId]);
         $nouvelId = $stmt->fetchColumn();
@@ -140,12 +146,12 @@ final class TicketModel {
     {
         $stmt = $this->pdo->prepare(
             'SELECT 1
-             FROM commande_ticket ct
-             JOIN commande c ON c.id = ct.commande_id
-             JOIN utilisateur createur ON createur.id = c.utilisateur_id
-             JOIN utilisateur connecte ON connecte.id = :connecte_id
-             WHERE ct.id = :ticket_id
-               AND createur.organisation_id = connecte.organisation_id'
+            FROM commande_ticket ct
+            JOIN commande c ON c.id = ct.commande_id
+            JOIN utilisateur createur ON createur.id = c.utilisateur_id
+            JOIN utilisateur connecte ON connecte.id = :connecte_id
+            WHERE ct.id = :ticket_id
+                AND createur.organisation_id = connecte.organisation_id'
         );
         $stmt->execute(['ticket_id' => $ticketId, 'connecte_id' => $connecteId]);
 
@@ -157,9 +163,9 @@ final class TicketModel {
     {
         $stmt = $this->pdo->prepare(
             'SELECT COUNT(*)
-             FROM commande_ticket
-             WHERE deleted_at IS NULL
-               AND commande_id = (SELECT commande_id FROM commande_ticket WHERE id = :id)'
+            FROM commande_ticket
+            WHERE deleted_at IS NULL
+                AND commande_id = (SELECT commande_id FROM commande_ticket WHERE id = :id)'
         );
         $stmt->execute(['id' => $ticketId]);
 
@@ -171,7 +177,7 @@ final class TicketModel {
     {
         $stmt = $this->pdo->prepare(
             'UPDATE commande_ticket SET deleted_at = NOW()
-             WHERE id = :id AND deleted_at IS NULL'
+            WHERE id = :id AND deleted_at IS NULL'
         );
         $stmt->execute(['id' => $ticketId]);
     }
@@ -182,11 +188,11 @@ final class TicketModel {
     {
         $stmt = $this->pdo->prepare(
             'SELECT 1
-             FROM commande c
-             JOIN utilisateur createur ON createur.id = c.utilisateur_id
-             JOIN utilisateur connecte ON connecte.id = :connecte_id
-             WHERE c.id = :commande_id
-               AND createur.organisation_id = connecte.organisation_id'
+            FROM commande c
+            JOIN utilisateur createur ON createur.id = c.utilisateur_id
+            JOIN utilisateur connecte ON connecte.id = :connecte_id
+            WHERE c.id = :commande_id
+                AND createur.organisation_id = connecte.organisation_id'
         );
         $stmt->execute(['commande_id' => $commandeId, 'connecte_id' => $connecteId]);
 
@@ -200,9 +206,9 @@ final class TicketModel {
     {
         $stmt = $this->pdo->prepare(
             'INSERT INTO commande_ticket (piece_id, commande_id, etape_id)
-             SELECT :piece_id, :commande_id, (SELECT id FROM etape ORDER BY ordre LIMIT 1)
-             FROM generate_series(1, CAST(:quantite AS INTEGER))
-             RETURNING id'
+            SELECT :piece_id, :commande_id, (SELECT id FROM etape ORDER BY ordre LIMIT 1)
+            FROM generate_series(1, CAST(:quantite AS INTEGER))
+            RETURNING id'
         );
         $stmt->bindValue('piece_id', $pieceId, PDO::PARAM_INT);
         $stmt->bindValue('commande_id', $commandeId, PDO::PARAM_INT);

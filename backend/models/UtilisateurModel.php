@@ -59,32 +59,32 @@ final class UtilisateurModel
         return $stmt->fetchColumn() !== false;
     }
 
+    // Récupère un utilisateur actif pour son authentification.
     public function trouverParIdentifiant(string $identifiant): ?array
     {
         $stmt = $this->pdo->prepare(
             'SELECT id, identifiant, mdp, email, nom, role, organisation_id
             FROM utilisateur
             WHERE identifiant = :identifiant
+            AND deleted_at IS NULL
             LIMIT 1'
         );
+
         $stmt->execute(['identifiant' => $identifiant]);
 
         $ligne = $stmt->fetch();
 
-        if ($ligne === false) {
-            return null;
-        }
-
-        return $ligne;
+        return $ligne === false ? null : $ligne;
     }
 
-    // Récupère les informations actuelles d'un utilisateur sans son mot de passe.
+    // Récupère les informations actuelles d'un utilisateur actif.
     public function trouverParId(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
             'SELECT id, identifiant, email, nom, role, organisation_id
             FROM utilisateur
-            WHERE id = :id'
+            WHERE id = :id
+            AND deleted_at IS NULL'
         );
 
         $stmt->execute(['id' => $id]);
@@ -94,14 +94,17 @@ final class UtilisateurModel
         return $utilisateur === false ? null : $utilisateur;
     }
 
+    // Liste les utilisateurs actifs de l'organisation du compte connecté.
     public function listerPourUtilisateur(int $idConnecte): array
     {
         $sql = "SELECT u.id, u.nom
-                    FROM utilisateur u
-                    JOIN utilisateur connecte
-                    ON u.organisation_id = connecte.organisation_id
-                    WHERE connecte.id = :id
-                    ORDER BY u.nom";
+            FROM utilisateur u
+            JOIN utilisateur connecte
+                ON u.organisation_id = connecte.organisation_id
+            WHERE connecte.id = :id
+            AND connecte.deleted_at IS NULL
+            AND u.deleted_at IS NULL
+            ORDER BY u.nom";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(['id' => $idConnecte]);
@@ -109,13 +112,14 @@ final class UtilisateurModel
         return $stmt->fetchAll();
     }
 
-    // Liste les membres d'une organisation pour son administration.
+    // Liste les membres actifs d'une organisation pour son administration.
     public function listerMembres(int $organisationId): array
     {
         $stmt = $this->pdo->prepare(
             'SELECT id, identifiant, nom, email, role
             FROM utilisateur
             WHERE organisation_id = :organisation_id
+            AND deleted_at IS NULL
             ORDER BY nom, id'
         );
 
