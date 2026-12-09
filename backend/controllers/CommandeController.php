@@ -11,7 +11,8 @@ namespace App\Controllers;
 
 use App\Models\CommandeModel;
 use App\Models\PieceModel;
-use App\Services\JwtAuth;
+use App\Models\UtilisateurModel;
+use App\Services\Autorisation;
 use App\Services\CommandeValidator;
 use App\Views\CommandeView;
 use PDO;
@@ -30,29 +31,35 @@ final class CommandeController
     // GET /api/commandes
     public function index(): void
     {
-        $utilisateur = JwtAuth::utilisateurConnecte();
-        if ($utilisateur === null) {
-            $this->view->error(401, 'Authentification requise');
-            return;
-        }
-
-        $id = (int) ($_GET['id'] ?? 0);
-
-        if ($id == 0) {
-            $this->view->error(400, "ID d'organisation nul ou invalide");
-            return;
-        }
-
         try {
             /** @var PDO $pdo */
             $pdo = require __DIR__ . '/../config/db.php';
 
+            $autorisation = new Autorisation(
+                new UtilisateurModel($pdo)
+            );
+
+            $utilisateur = $autorisation->utilisateurConnecte();
+
+            if ($utilisateur === null) {
+                $this->view->error(401, 'Authentification requise');
+                return;
+            }
+
             $commandeModel = new CommandeModel($pdo);
 
-            $this->view->retourCommandes($commandeModel->recupererCommandesEnCours($id));
+            $commandes = $commandeModel->recupererCommandesEnCours(
+                (int) $utilisateur['organisation_id']
+            );
+
+            $this->view->retourCommandes($commandes);
         } catch (Throwable $e) {
             error_log($e->getMessage());
-            $this->view->error((int) $e->getCode(), 'Erreur lors de la récupération des commandes');
+
+            $this->view->error(
+                500,
+                'Erreur lors de la récupération des commandes'
+            );
         }
     }
 
@@ -64,35 +71,51 @@ final class CommandeController
             return;
         }
 
-        $utilisateur = JwtAuth::utilisateurConnecte();
-        if ($utilisateur === null) {
-            $this->view->error(401, 'Authentification requise');
-            return;
-        }
-
-        $payload = json_decode((string) file_get_contents('php://input'), true);
-        if (!is_array($payload)) {
-            $this->view->error(400, 'Corps JSON invalide');
-            return;
-        }
-
-        $nomClient = trim((string) ($payload['nom_client'] ?? ''));
-        $pieces = (array) ($payload['pieces'] ?? []);
-
-        $erreurs = (new CommandeValidator())->valider($nomClient, $pieces);
-        if ($erreurs !== []) {
-            $this->view->error(422, $erreurs[0]);
-            return;
-        }
-
-        $lignes = array_map(
-            fn ($ligne) => ['piece_id' => (int) $ligne['piece_id'], 'quantite' => (int) $ligne['quantite']],
-            $pieces,
-        );
-
         try {
             /** @var PDO $pdo */
             $pdo = require __DIR__ . '/../config/db.php';
+
+            $autorisation = new Autorisation(
+                new UtilisateurModel($pdo)
+            );
+
+            $utilisateur = $autorisation->utilisateurConnecte();
+
+            if ($utilisateur === null) {
+                $this->view->error(401, 'Authentification requise');
+                return;
+            }
+
+            $payload = json_decode(
+                (string) file_get_contents('php://input'),
+                true
+            );
+
+            if (!is_array($payload)) {
+                $this->view->error(400, 'Corps JSON invalide');
+                return;
+            }
+
+            $nomClient = trim((string) ($payload['nom_client'] ?? ''));
+            $pieces = (array) ($payload['pieces'] ?? []);
+
+            $erreurs = (new CommandeValidator())->valider(
+                $nomClient,
+                $pieces
+            );
+
+            if ($erreurs !== []) {
+                $this->view->error(422, $erreurs[0]);
+                return;
+            }
+
+            $lignes = array_map(
+                fn($ligne) => [
+                    'piece_id' => (int) $ligne['piece_id'],
+                    'quantite' => (int) $ligne['quantite'],
+                ],
+                $pieces,
+            );
 
             if (!(new PieceModel($pdo))->tousExistent(array_column($lignes, 'piece_id'))) {
                 $this->view->error(422, 'Une des pièces demandées n\'existe pas');
@@ -102,15 +125,24 @@ final class CommandeController
             $commandeModel = new CommandeModel($pdo);
 
             $etapeId = $commandeModel->premiereEtapeId();
+
             if ($etapeId === null) {
                 error_log('Création de commande impossible : la table etape est vide');
                 $this->view->error(500, 'Configuration des étapes manquante');
                 return;
             }
 
-            $resultat = $commandeModel->creerAvecTickets($nomClient, (int) $utilisateur['sub'], $lignes, $etapeId);
+            $resultat = $commandeModel->creerAvecTickets(
+                $nomClient,
+                (int) $utilisateur['id'],
+                $lignes,
+                $etapeId
+            );
 
-            $this->view->creee($resultat['commande_id'], $resultat['nb_tickets']);
+            $this->view->creee(
+                $resultat['commande_id'],
+                $resultat['nb_tickets']
+            );
         } catch (Throwable $e) {
             error_log($e->getMessage());
             $this->view->error(500, 'Impossible de créer la commande');
@@ -119,30 +151,49 @@ final class CommandeController
 
     public function finaliser(): void
     {
-        $utilisateur = JwtAuth::utilisateurConnecte();
-
-        if ($utilisateur === null) {
-            $this->view->error(401, 'Authentification requise');
-            return;
-        }
-
-        $data = json_decode(file_get_contents('php://input'), true);
-        $commandeId = (int) ($data['id'] ?? 0);
-
         try {
+            /** @var PDO $pdo */
             $pdo = require __DIR__ . '/../config/db.php';
+
+            $autorisation = new Autorisation(
+                new UtilisateurModel($pdo)
+            );
+
+            $utilisateur = $autorisation->utilisateurConnecte();
+
+            if ($utilisateur === null) {
+                $this->view->error(401, 'Authentification requise');
+                return;
+            }
+
+            $data = json_decode(
+                file_get_contents('php://input'),
+                true
+            );
+
+            $commandeId = (int) ($data['id'] ?? 0);
+
             $commandeModel = new CommandeModel($pdo);
 
-            if (!$commandeModel->finaliserCommande($commandeId, (int) $utilisateur['sub'])) {
-                $this->view->error(400, 'Impossible de finaliser la commande');
+            if (!$commandeModel->finaliserCommande(
+                $commandeId,
+                (int) $utilisateur['id']
+            )) {
+                $this->view->error(
+                    400,
+                    'Impossible de finaliser la commande'
+                );
                 return;
             }
 
             $this->view->finalisee($commandeId);
-
         } catch (Throwable $e) {
             error_log($e->getMessage());
-            $this->view->error(500, 'Erreur lors de la finalisation');
+
+            $this->view->error(
+                500,
+                'Erreur lors de la finalisation'
+            );
         }
     }
 }
