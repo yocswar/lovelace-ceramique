@@ -38,7 +38,14 @@ switch ($path) {
 
     case '/api/connexion':
         $controller = new AuthController();
-        $controller->connexion();
+        switch ($method) {
+            case 'GET':
+                $controller->verifConnexion();
+                break;
+            case 'POST':
+                $controller->connexion();
+                break;
+        }
         break;
 
     case '/api/healthcheck':

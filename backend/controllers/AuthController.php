@@ -9,6 +9,26 @@ use App\Services\JwtAuth;
 
 final class AuthController
 {
+    public function verifConnexion(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $utilisateur = JwtAuth::utilisateurConnecte();
+        if ($utilisateur === null) {
+            http_response_code(401);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Authentification requise',
+            ]);
+            return;
+        }
+
+        http_response_code(200);
+        echo json_encode([
+            'status' => 'ok'
+        ]);
+    }
+
     public function connexion(): void
     {
         header('Content-Type: application/json; charset=utf-8');
