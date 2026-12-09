@@ -178,8 +178,16 @@ switch ($path) {
                 $controller->creerMembre();
                 break;
 
+            case 'PATCH':
+                $controller->modifierRole();
+                break;
+
+            case 'DELETE':
+                $controller->supprimerMembre();
+                break;
+
             default:
-                header('Allow: GET, POST');
+                header('Allow: GET, POST, PATCH, DELETE');
                 header('Content-Type: application/json; charset=utf-8');
 
                 http_response_code(405);

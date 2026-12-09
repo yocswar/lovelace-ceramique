@@ -129,4 +129,90 @@ final class UtilisateurModel
 
         return $stmt->fetchAll();
     }
+
+    // Récupère un membre actif appartenant à l'organisation.
+    public function trouverMembre(
+        int $utilisateurId,
+        int $organisationId
+    ): ?array {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, identifiant, nom, email, role, organisation_id
+            FROM utilisateur
+            WHERE id = :id
+            AND organisation_id = :organisation_id
+            AND deleted_at IS NULL'
+        );
+
+        $stmt->execute([
+            'id' => $utilisateurId,
+            'organisation_id' => $organisationId,
+        ]);
+
+        $membre = $stmt->fetch();
+
+        return $membre === false ? null : $membre;
+    }
+
+    // Compte les administrateurs actifs de l'organisation.
+    public function compterAdministrateursActifs(
+        int $organisationId
+    ): int {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*)
+            FROM utilisateur
+            WHERE organisation_id = :organisation_id
+            AND role = 'Administrateur'
+            AND deleted_at IS NULL"
+        );
+
+        $stmt->execute([
+            'organisation_id' => $organisationId,
+        ]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    // Modifie le rôle d'un membre actif de l'organisation.
+    public function modifierRole(
+        int $utilisateurId,
+        int $organisationId,
+        string $role
+    ): bool {
+        $stmt = $this->pdo->prepare(
+            'UPDATE utilisateur
+            SET role = :role
+            WHERE id = :id
+            AND organisation_id = :organisation_id
+            AND deleted_at IS NULL'
+        );
+
+        $stmt->execute([
+            'role' => $role,
+            'id' => $utilisateurId,
+            'organisation_id' => $organisationId,
+        ]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    // Supprime logiquement un membre actif de l'organisation.
+    public function supprimerMembre(
+        int $utilisateurId,
+        int $organisationId
+    ): bool {
+        $stmt = $this->pdo->prepare(
+            'UPDATE utilisateur
+            SET deleted_at = NOW()
+            WHERE id = :id
+            AND organisation_id = :organisation_id
+            AND deleted_at IS NULL'
+        );
+
+        $stmt->execute([
+            'id' => $utilisateurId,
+            'organisation_id' => $organisationId,
+        ]);
+
+        return $stmt->rowCount() === 1;
+    }
 }

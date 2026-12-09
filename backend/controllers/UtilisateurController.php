@@ -207,6 +207,7 @@ final class UtilisateurController
                         422,
                         'Les champs du compte doivent être des textes'
                     );
+
                     return;
                 }
             }
@@ -237,23 +238,43 @@ final class UtilisateurController
                     'Données invalides',
                     $erreurs
                 );
+
+                return;
+            }
+
+            // Calcule le hash avant de verrouiller l'organisation.
+            $mdpHash = password_hash($mdp, PASSWORD_DEFAULT);
+
+            // Verrouille l'organisation et vérifie les droits actuels.
+            $administrateur = $this->verrouillerAdministration(
+                $pdo,
+                $utilisateurModel
+            );
+
+            if ($administrateur === null) {
                 return;
             }
 
             // Vérifie la disponibilité de l'identifiant et de l'email.
             if ($utilisateurModel->identifiantExiste($identifiant)) {
+                $pdo->rollBack();
+
                 $this->repondreErreur(
                     409,
                     'Cet identifiant est déjà utilisé'
                 );
+
                 return;
             }
 
             if ($utilisateurModel->emailExiste($email)) {
+                $pdo->rollBack();
+
                 $this->repondreErreur(
                     409,
                     'Cet email est déjà utilisé'
                 );
+
                 return;
             }
 
@@ -262,12 +283,14 @@ final class UtilisateurController
 
             $nouvelUtilisateurId = $utilisateurModel->creer(
                 $identifiant,
-                password_hash($mdp, PASSWORD_DEFAULT),
+                $mdpHash,
                 $email,
                 $nom,
                 $organisationId,
                 $role
             );
+
+            $pdo->commit();
 
             // Confirme la création sans exposer le mot de passe.
             http_response_code(201);
@@ -285,20 +308,279 @@ final class UtilisateurController
                 ],
             ]);
         } catch (PDOException $e) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
             // Gère les doublons créés par des requêtes simultanées.
             if ($e->getCode() === '23505') {
                 $this->repondreErreur(
                     409,
                     'Cet identifiant ou cet email est déjà utilisé'
                 );
+
                 return;
             }
 
             error_log($e->getMessage());
+
             $this->repondreErreur(500, 'Impossible de créer le membre');
         } catch (Throwable $e) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
             error_log($e->getMessage());
+
             $this->repondreErreur(500, 'Impossible de créer le membre');
+        }
+    }
+
+    // Modifie le rôle d'un membre de l'organisation.
+    public function modifierRole(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            /** @var PDO $pdo */
+            $pdo = require __DIR__ . '/../config/db.php';
+
+            $utilisateurModel = new UtilisateurModel($pdo);
+
+            $administrateur = $this->administrateurConnecte(
+                $utilisateurModel
+            );
+
+            if ($administrateur === null) {
+                return;
+            }
+
+            $payload = json_decode(
+                (string) file_get_contents('php://input'),
+                true
+            );
+
+            if (!is_array($payload)) {
+                $this->repondreErreur(400, 'Corps JSON invalide');
+                return;
+            }
+
+            $utilisateurId = $payload['id'] ?? null;
+            $role = $payload['role'] ?? null;
+
+            // Vérifie l'identifiant du membre.
+            if (!is_int($utilisateurId) || $utilisateurId <= 0) {
+                $this->repondreErreur(422, 'Identifiant utilisateur invalide');
+                return;
+            }
+
+            // Vérifie le rôle demandé.
+            $validator = new UtilisateurValidator();
+
+            if (!is_string($role) || !$validator->validerRole($role)) {
+                $this->repondreErreur(422, 'Le rôle sélectionné est invalide');
+                return;
+            }
+
+            // Verrouille l'organisation avant toute modification.
+            $administrateur = $this->verrouillerAdministration(
+                $pdo,
+                $utilisateurModel
+            );
+
+            if ($administrateur === null) {
+                return;
+            }
+
+            $organisationId = (int) $administrateur['organisation_id'];
+
+            $membre = $utilisateurModel->trouverMembre(
+                $utilisateurId,
+                $organisationId
+            );
+
+            if ($membre === null) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(404, 'Membre introuvable');
+
+                return;
+            }
+
+            // Empêche la rétrogradation du dernier administrateur actif.
+            if (
+                $membre['role'] === 'Administrateur'
+                && $role === 'Collaborateur'
+                && $utilisateurModel->compterAdministrateursActifs(
+                    $organisationId
+                ) <= 1
+            ) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(
+                    409,
+                    'Impossible de modifier le rôle du dernier administrateur'
+                );
+
+                return;
+            }
+
+            // Applique le changement uniquement si nécessaire.
+            if ($membre['role'] !== $role) {
+                if (!$utilisateurModel->modifierRole(
+                    $utilisateurId,
+                    $organisationId,
+                    $role
+                )) {
+                    throw new \RuntimeException(
+                        'La modification du rôle a échoué'
+                    );
+                }
+            }
+
+            $pdo->commit();
+
+            http_response_code(200);
+
+            echo json_encode([
+                'status' => 'ok',
+                'message' => 'Le rôle du membre a été enregistré',
+                'utilisateur' => [
+                    'id' => $utilisateurId,
+                    'role' => $role,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log($e->getMessage());
+
+            $this->repondreErreur(
+                500,
+                'Impossible de modifier le rôle du membre'
+            );
+        }
+    }
+
+    // Supprime logiquement un membre de l'organisation.
+    public function supprimerMembre(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            /** @var PDO $pdo */
+            $pdo = require __DIR__ . '/../config/db.php';
+
+            $utilisateurModel = new UtilisateurModel($pdo);
+
+            $administrateur = $this->administrateurConnecte(
+                $utilisateurModel
+            );
+
+            if ($administrateur === null) {
+                return;
+            }
+
+            // Récupère les données de la requête.
+            $payload = json_decode(
+                (string) file_get_contents('php://input'),
+                true
+            );
+
+            if (!is_array($payload)) {
+                $this->repondreErreur(400, 'Corps JSON invalide');
+                return;
+            }
+
+            $utilisateurId = $payload['id'] ?? null;
+
+            // Vérifie l'identifiant du membre.
+            if (!is_int($utilisateurId) || $utilisateurId <= 0) {
+                $this->repondreErreur(
+                    422,
+                    'Identifiant utilisateur invalide'
+                );
+
+                return;
+            }
+
+            // Verrouille l'organisation et vérifie les droits actuels.
+            $administrateur = $this->verrouillerAdministration(
+                $pdo,
+                $utilisateurModel
+            );
+
+            if ($administrateur === null) {
+                return;
+            }
+
+            $organisationId = (int) $administrateur['organisation_id'];
+
+            // Recherche le membre actif dans la même organisation.
+            $membre = $utilisateurModel->trouverMembre(
+                $utilisateurId,
+                $organisationId
+            );
+
+            if ($membre === null) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(404, 'Membre introuvable');
+
+                return;
+            }
+
+            // Empêche la suppression du dernier administrateur actif.
+            if (
+                $membre['role'] === 'Administrateur'
+                && $utilisateurModel->compterAdministrateursActifs(
+                    $organisationId
+                ) <= 1
+            ) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(
+                    409,
+                    'Impossible de supprimer le dernier administrateur'
+                );
+
+                return;
+            }
+
+            // Supprime le compte sans effacer son historique.
+            if (!$utilisateurModel->supprimerMembre(
+                $utilisateurId,
+                $organisationId
+            )) {
+                throw new \RuntimeException(
+                    'La suppression du membre a échoué'
+                );
+            }
+
+            $pdo->commit();
+
+            http_response_code(200);
+
+            echo json_encode([
+                'status' => 'ok',
+                'message' => 'Le membre a été supprimé',
+                'utilisateur' => [
+                    'id' => $utilisateurId,
+                ],
+            ]);
+        } catch (Throwable $e) {
+            if (isset($pdo) && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
+            error_log($e->getMessage());
+
+            $this->repondreErreur(
+                500,
+                'Impossible de supprimer le membre'
+            );
         }
     }
 
@@ -320,6 +602,54 @@ final class UtilisateurController
         }
 
         return $utilisateur;
+    }
+
+    // Verrouille l'organisation et vérifie à nouveau les droits administratifs.
+    private function verrouillerAdministration(
+        PDO $pdo,
+        UtilisateurModel $utilisateurModel
+    ): ?array {
+        // Vérifie les droits avant de démarrer la transaction.
+        $administrateur = $this->administrateurConnecte($utilisateurModel);
+
+        if ($administrateur === null) {
+            return null;
+        }
+
+        $organisationId = (int) $administrateur['organisation_id'];
+
+        $pdo->beginTransaction();
+
+        $organisationModel = new OrganisationModel($pdo);
+
+        // Sérialise les opérations administratives de l'organisation.
+        if (!$organisationModel->verrouiller($organisationId)) {
+            $pdo->rollBack();
+
+            $this->repondreErreur(404, 'Organisation introuvable');
+
+            return null;
+        }
+
+        // Vérifie les droits après l'obtention du verrou.
+        $administrateur = $this->administrateurConnecte($utilisateurModel);
+
+        if ($administrateur === null) {
+            $pdo->rollBack();
+
+            return null;
+        }
+
+        // Vérifie que l'organisation n'a pas changé entre les deux contrôles.
+        if ((int) $administrateur['organisation_id'] !== $organisationId) {
+            $pdo->rollBack();
+
+            $this->repondreErreur(403, 'Accès non autorisé');
+
+            return null;
+        }
+
+        return $administrateur;
     }
 
     /** @param list<string>|null $erreurs */

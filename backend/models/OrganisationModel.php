@@ -33,4 +33,21 @@ final class OrganisationModel
 
         return $stmt->fetchColumn() !== false;
     }
+
+    // Verrouille l'organisation pendant une transaction.
+    public function verrouiller(int $organisationId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id
+            FROM organisation
+            WHERE id = :id
+            FOR UPDATE'
+        );
+
+        $stmt->execute([
+            'id' => $organisationId,
+        ]);
+
+        return $stmt->fetchColumn() !== false;
+    }
 }
