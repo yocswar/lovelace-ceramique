@@ -4,6 +4,7 @@ FROM php:8.5-fpm-bookworm AS base
 
 # Installation des dépendances système et PostgreSQL
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         libpq-dev \
         git \
