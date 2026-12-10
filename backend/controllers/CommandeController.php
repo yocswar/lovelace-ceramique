@@ -55,6 +55,31 @@ final class CommandeController
             $this->view->error((int) $e->getCode(), 'Erreur lors de la récupération des commandes');
         }
     }
+// GET /api/commandes/historique
+public function historique(): void
+{
+     $id = (int) ($_GET['id'] ?? 0);
+     if ($id == 0) {
+     $this->view->error(400, "ID d'organisation nul ou invalide");
+     return;
+     }
+
+    $dateDebut = isset($_GET['date_debut']) && $_GET['date_debut'] !== ''
+        ? (string) $_GET['date_debut'] : null;
+    $dateFin   = isset($_GET['date_fin']) && $_GET['date_fin'] !== ''
+        ? (string) $_GET['date_fin'] : null;
+
+    try {
+        /** @var PDO $pdo */
+        $pdo = require __DIR__ . '/../config/db.php';
+        $commandeModel = new CommandeModel($pdo);
+        $resultat = $commandeModel->recupererCommandesFinalisees($id, $dateDebut, $dateFin);
+        $this->view->retourCommandes($resultat);
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        $this->view->error((int) $e->getCode(), 'Erreur lors de la récupération de l\'historique');
+    }
+}
 
     // POST /api/commandes
     public function creer(): void

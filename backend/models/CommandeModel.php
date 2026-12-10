@@ -34,6 +34,64 @@ final class CommandeModel
             throw $e; // le contrôleur loggue et répond 500
         }
     }
+/**
+ * Récupère les commandes finalisées (terminee ou livree) pour une organisation,
+ * avec option de filtre par période. Triées par date décroissante.
+ *
+ * @param int         $organisationId
+ * @param string|null $dateDebut  Format YYYY-MM-DD (optionnel)
+ * @param string|null $dateFin    Format YYYY-MM-DD (optionnel)
+ * @return array<int, array<string, mixed>>
+ */
+public function recupererCommandesFinalisees(
+    int $organisationId,
+    ?string $dateDebut = null,
+    ?string $dateFin = null
+): array {
+    $sql = "SELECT c.id,
+                   c.nom_client,
+                   c.date_creation,
+                   c.statut
+            FROM commande c
+            JOIN utilisateur u ON u.id = c.utilisateur_id
+            WHERE c.statut IN ('terminee', 'livree')
+              AND u.organisation_id = :org_id";
+
+    $params = [':org_id' => $organisationId];
+
+    if ($dateDebut !== null) {
+        $sql .= " AND c.date_creation >= :date_debut";
+        $params[':date_debut'] = $dateDebut;
+    }
+    if ($dateFin !== null) {
+        $sql .= " AND c.date_creation <= :date_fin";
+        $params[':date_fin'] = $dateFin;
+    }
+
+    $sql .= " ORDER BY c.date_creation DESC, c.id DESC";
+
+    $stmt = $this->pdo->prepare($sql);
+    $stmt->execute($params);
+    $commandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Enrichir chaque commande avec ses pièces (via commande_ticket)
+    foreach ($commandes as &$cmd) {
+        $stmtTickets = $this->pdo->prepare(
+            "SELECT ct.piece_id,
+                    p.nom AS piece_nom,
+                    ct.etape_id
+             FROM commande_ticket ct
+             JOIN piece p ON p.id = ct.piece_id
+             WHERE ct.commande_id = :cmd_id
+             ORDER BY ct.id"
+        );
+        $stmtTickets->execute([':cmd_id' => $cmd['id']]);
+        $cmd['pieces'] = $stmtTickets->fetchAll(PDO::FETCH_ASSOC);
+    }
+    unset($cmd);
+
+    return $commandes;
+}
 
     public function updateStatut(int $commandeId, string $statut): void
     {
