@@ -165,6 +165,42 @@ switch ($path) {
         }
         break;
 
+    // Administration des membres d'une organisation.
+    case '/api/membres':
+        $controller = new UtilisateurController();
+
+        switch ($method) {
+            case 'GET':
+                $controller->listerMembres();
+                break;
+
+            case 'POST':
+                $controller->creerMembre();
+                break;
+
+            case 'PATCH':
+                $controller->modifierRole();
+                break;
+
+            case 'DELETE':
+                $controller->supprimerMembre();
+                break;
+
+            default:
+                header('Allow: GET, POST, PATCH, DELETE');
+                header('Content-Type: application/json; charset=utf-8');
+
+                http_response_code(405);
+
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Méthode non autorisée',
+                ]);
+                break;
+        }
+
+        break;
+
     default:
         http_response_code(404);
 
