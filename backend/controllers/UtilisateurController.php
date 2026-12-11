@@ -8,6 +8,7 @@ use App\Models\OrganisationModel;
 use App\Models\UtilisateurModel;
 use App\Services\UtilisateurValidator;
 use App\Services\Autorisation;
+use App\Models\TicketModel;
 use PDO;
 use PDOException;
 use Throwable;
@@ -582,6 +583,14 @@ final class UtilisateurController
                     'La suppression du membre a échoué'
                 );
             }
+
+            // Libère les tickets encore en cours de fabrication.
+            $ticketModel = new TicketModel($pdo);
+
+            $ticketModel->desassignerTicketsActifs(
+                $utilisateurId,
+                $organisationId
+            );
 
             $pdo->commit();
 
