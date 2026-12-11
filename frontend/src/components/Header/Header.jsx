@@ -30,7 +30,7 @@ function Header() {
                 </Link>
 
                 <nav className="header_nav">
-                    <Link to="/" className="btn btn--contour">
+                    <Link to="/tableau-de-bord" className="btn btn--contour">
                         Tableau de bord
                     </Link>
 

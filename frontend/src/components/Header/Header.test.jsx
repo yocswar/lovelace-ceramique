@@ -56,7 +56,7 @@ test("possède un lien vers le tableau de bord", () => {
 
     expect(
         screen.getByRole("link", { name: "Tableau de bord" })
-    ).toHaveAttribute("href", "/");
+    ).toHaveAttribute("href", "/tableau-de-bord");
 });
 
 // Test 5 : Suppression des informations de connexion
