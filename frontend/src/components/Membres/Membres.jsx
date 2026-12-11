@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { listerMembres } from "../../services/membresApi.js";
+import AjoutUtilisateurForm from "../AjoutUtilisateurForm/AjoutUtilisateurForm";
+import Toast from "../Toast/Toast";
 import "./Membres.css";
 
 export default function Membres() {
@@ -7,6 +9,8 @@ export default function Membres() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
   const [actualisation, setActualisation] = useState(0);
+  const [afficherFormulaire, setAfficherFormulaire] = useState(false);
+  const [notification, setNotification] = useState("");
 
   // Charge les membres actifs de l'organisation.
   useEffect(() => {
@@ -44,7 +48,28 @@ export default function Membres() {
 
   // Déclenche une nouvelle récupération des membres.
   function actualiserMembres() {
+    setChargement(true);
     setActualisation((precedent) => precedent + 1);
+  }
+
+  // Ferme le formulaire après la création et actualise la liste.
+  function membreCree(resultat) {
+    setAfficherFormulaire(false);
+
+    setNotification(resultat.message || "Membre créé avec succès");
+
+    actualiserMembres();
+  }
+
+  // Masque les données si l'utilisateur perd ses droits d'accès.
+  function gererErreurAcces(error) {
+    setAfficherFormulaire(false);
+    setMembres([]);
+    setNotification("");
+
+    setErreur(error.message || "Accès non autorisé");
+
+    actualiserMembres();
   }
 
   return (
@@ -52,15 +77,43 @@ export default function Membres() {
       <div className="membres__entete">
         <h1>Gestion des membres</h1>
 
-        <button
-          type="button"
-          className="btn btn--plein"
-          onClick={actualiserMembres}
-          disabled={chargement}
-        >
-          Actualiser
-        </button>
+        <div className="membres__actions">
+          <button
+            type="button"
+            className="btn btn--plein"
+            onClick={actualiserMembres}
+            disabled={chargement || afficherFormulaire}
+          >
+            Actualiser
+          </button>
+
+          {!chargement && !erreur && (
+            <button
+              type="button"
+              className="btn btn--plein"
+              onClick={() => {
+                setNotification("");
+                setAfficherFormulaire(true);
+              }}
+              disabled={afficherFormulaire}
+            >
+              Ajouter un membre
+            </button>
+          )}
+        </div>
       </div>
+
+      {notification && !erreur && (
+        <Toast type="success" message={notification} />
+      )}
+
+      {afficherFormulaire && !erreur && (
+        <AjoutUtilisateurForm
+          onCreated={membreCree}
+          onClose={() => setAfficherFormulaire(false)}
+          onErreurAcces={gererErreurAcces}
+        />
+      )}
 
       <section
         className="membres__section"

@@ -103,3 +103,17 @@
     padding: 0.75rem;
   }
 }
+
+/* Actions principales de gestion des membres. */
+
+.membres__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+@media (max-width: 600px) {
+  .membres__actions {
+    flex-direction: column;
+  }
+}
