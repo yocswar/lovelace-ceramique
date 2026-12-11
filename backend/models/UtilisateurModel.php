@@ -78,18 +78,34 @@ final class UtilisateurModel
         return $ligne;
     }
 
+    // Récupère les informations actuelles d'un utilisateur sans son mot de passe.
+    public function trouverParId(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT id, identifiant, email, nom, role, organisation_id
+            FROM utilisateur
+            WHERE id = :id'
+        );
+
+        $stmt->execute(['id' => $id]);
+
+        $utilisateur = $stmt->fetch();
+
+        return $utilisateur === false ? null : $utilisateur;
+    }
+
     public function listerPourUtilisateur(int $idConnecte): array
-        {
-            $sql = "SELECT u.id, u.nom
+    {
+        $sql = "SELECT u.id, u.nom
                     FROM utilisateur u
                     JOIN utilisateur connecte
                     ON u.organisation_id = connecte.organisation_id
                     WHERE connecte.id = :id
                     ORDER BY u.nom";
 
-            $stmt = $this->pdo->prepare($sql);
-            $stmt->execute(['id' => $idConnecte]);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute(['id' => $idConnecte]);
 
-            return $stmt->fetchAll();
-        }
+        return $stmt->fetchAll();
+    }
 }
