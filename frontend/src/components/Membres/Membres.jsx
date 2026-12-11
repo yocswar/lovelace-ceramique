@@ -5,6 +5,7 @@ import {
   supprimerMembre,
 } from "../../services/membresApi.js";
 import AjoutUtilisateurForm from "../AjoutUtilisateurForm/AjoutUtilisateurForm";
+import { getUtilisateur } from "../../utils/auth.js";
 import Toast from "../Toast/Toast";
 import "./Membres.css";
 
@@ -16,6 +17,8 @@ export default function Membres() {
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
   const [notification, setNotification] = useState(null);
   const [operationEnCours, setOperationEnCours] = useState(false);
+
+  const utilisateurConnecte = getUtilisateur();
 
   const nombreAdministrateurs = membres.filter(
     (membre) => membre.role === "Administrateur",
@@ -87,6 +90,19 @@ export default function Membres() {
     return membre.role === "Administrateur" && nombreAdministrateurs <= 1;
   }
 
+  // Identifie le compte de l'utilisateur connecté.
+  function estComptePersonnel(membre) {
+    return membre.id === utilisateurConnecte?.id;
+  }
+
+  // Protège les membres qui ne peuvent pas être modifiés.
+  function membreProtege(membre) {
+    return (
+      !utilisateurConnecte?.id ||
+      estComptePersonnel(membre) ||
+      estDernierAdministrateur(membre)
+    );
+  }
   // Traite les erreurs des opérations administratives.
   function gererErreurOperation(error) {
     if (error.status === 401 || error.status === 403) {
@@ -106,7 +122,7 @@ export default function Membres() {
 
   // Modifie le rôle après confirmation.
   async function changerRole(membre) {
-    if (operationEnCours || estDernierAdministrateur(membre)) {
+    if (actionsBloquees || membreProtege(membre)) {
       return;
     }
 
@@ -143,13 +159,14 @@ export default function Membres() {
 
   // Supprime un membre après confirmation.
   async function supprimer(membre) {
-    if (operationEnCours || estDernierAdministrateur(membre)) {
+    if (actionsBloquees || membreProtege(membre)) {
       return;
     }
 
     const confirmation = window.confirm(
       `Supprimer le compte de ${membre.nom} ?\n\n` +
-        "Ce membre ne pourra plus accéder à l'application.",
+        "Les pièces restant à fabriquer seront désassignées.\n" +
+        "L'historique de production sera conservé.",
     );
 
     if (!confirmation) {
@@ -262,7 +279,10 @@ export default function Membres() {
                 <tbody>
                   {membres.map((membre) => (
                     <tr key={membre.id}>
-                      <td>{membre.nom}</td>
+                      <td>
+                        {membre.nom}
+                        {estComptePersonnel(membre) && <strong> (Vous)</strong>}
+                      </td>
                       <td>{membre.identifiant}</td>
                       <td>{membre.email}</td>
 
@@ -284,10 +304,7 @@ export default function Membres() {
                             type="button"
                             className="btn btn--plein"
                             onClick={() => changerRole(membre)}
-                            disabled={
-                              actionsBloquees ||
-                              estDernierAdministrateur(membre)
-                            }
+                            disabled={actionsBloquees || membreProtege(membre)}
                           >
                             Modifier le rôle
                           </button>
@@ -296,16 +313,17 @@ export default function Membres() {
                             type="button"
                             className="btn btn--plein membres__supprimer"
                             onClick={() => supprimer(membre)}
-                            disabled={
-                              actionsBloquees ||
-                              estDernierAdministrateur(membre)
-                            }
+                            disabled={actionsBloquees || membreProtege(membre)}
                           >
                             Supprimer
                           </button>
 
-                          {estDernierAdministrateur(membre) && (
-                            <small>Dernier administrateur</small>
+                          {estComptePersonnel(membre) ? (
+                            <small>Votre compte</small>
+                          ) : (
+                            estDernierAdministrateur(membre) && (
+                              <small>Dernier administrateur</small>
+                            )
                           )}
                         </div>
                       </td>
