@@ -8,6 +8,7 @@ use App\Models\OrganisationModel;
 use App\Models\UtilisateurModel;
 use App\Services\UtilisateurValidator;
 use App\Services\Autorisation;
+use App\Models\TicketModel;
 use PDO;
 use PDOException;
 use Throwable;
@@ -392,6 +393,18 @@ final class UtilisateurController
                 return;
             }
 
+            // Empêche un administrateur de modifier son propre rôle.
+            if ($utilisateurId === (int) $administrateur['id']) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(
+                    403,
+                    'Vous ne pouvez pas modifier votre propre rôle'
+                );
+
+                return;
+            }
+
             $organisationId = (int) $administrateur['organisation_id'];
 
             $membre = $utilisateurModel->trouverMembre(
@@ -516,6 +529,18 @@ final class UtilisateurController
                 return;
             }
 
+            // Empêche un administrateur de supprimer son propre compte.
+            if ($utilisateurId === (int) $administrateur['id']) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(
+                    403,
+                    'Vous ne pouvez pas supprimer votre propre compte'
+                );
+
+                return;
+            }
+
             $organisationId = (int) $administrateur['organisation_id'];
 
             // Recherche le membre actif dans la même organisation.
@@ -558,6 +583,14 @@ final class UtilisateurController
                     'La suppression du membre a échoué'
                 );
             }
+
+            // Libère les tickets encore en cours de fabrication.
+            $ticketModel = new TicketModel($pdo);
+
+            $ticketModel->desassignerTicketsActifs(
+                $utilisateurId,
+                $organisationId
+            );
 
             $pdo->commit();
 

@@ -91,6 +91,33 @@ final class TicketModel
         ]);
     }
 
+    // Libère les tickets en cours d'un membre supprimé.
+    public function desassignerTicketsActifs(
+        int $utilisateurId,
+        int $organisationId
+    ): void {
+        $stmt = $this->pdo->prepare(
+            "UPDATE commande_ticket ct
+        SET utilisateur_id = NULL
+        FROM commande c
+        JOIN utilisateur createur
+            ON createur.id = c.utilisateur_id,
+        etape e
+        WHERE ct.commande_id = c.id
+        AND ct.etape_id = e.id
+        AND ct.utilisateur_id = :utilisateur_id
+        AND createur.organisation_id = :organisation_id
+        AND ct.deleted_at IS NULL
+        AND c.statut IN ('a_faire', 'en_cours', 'a_finaliser')
+        AND e.nom NOT IN ('Terminé', 'Perte')"
+        );
+
+        $stmt->execute([
+            'utilisateur_id' => $utilisateurId,
+            'organisation_id' => $organisationId,
+        ]);
+    }
+
     // Vérifie que le ticket et les utilisateurs actifs appartiennent
     // à la même organisation.
     public function verifierAssignation(
