@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { listerMembres } from "../../services/membresApi.js";
+import { listerMembres, modifierRole } from "../../services/membresApi.js";
 import AjoutUtilisateurForm from "../AjoutUtilisateurForm/AjoutUtilisateurForm";
+import ConfirmationMembre from "../ConfirmationMembre/ConfirmationMembre";
 import Toast from "../Toast/Toast";
 import "./Membres.css";
 
@@ -11,6 +12,20 @@ export default function Membres() {
   const [actualisation, setActualisation] = useState(0);
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
   const [notification, setNotification] = useState("");
+  const [membreSelectionne, setMembreSelectionne] = useState(null);
+  const [operationEnCours, setOperationEnCours] = useState(false);
+  const [erreurOperation, setErreurOperation] = useState("");
+
+  // Compte les administrateurs actifs de l'organisation.
+  const nombreAdministrateurs = membres.filter(
+    (membre) => membre.role === "Administrateur",
+  ).length;
+
+  // Détermine le nouveau rôle du membre sélectionné.
+  const nouveauRole =
+    membreSelectionne?.role === "Administrateur"
+      ? "Collaborateur"
+      : "Administrateur";
 
   // Charge les membres actifs de l'organisation.
   useEffect(() => {
@@ -72,6 +87,64 @@ export default function Membres() {
     actualiserMembres();
   }
 
+  // Vérifie si le rôle du membre peut être modifié.
+  function peutModifierRole(membre) {
+    return !(membre.role === "Administrateur" && nombreAdministrateurs <= 1);
+  }
+
+  // Prépare la confirmation du changement de rôle.
+  function ouvrirModificationRole(membre) {
+    setNotification("");
+    setErreurOperation("");
+    setMembreSelectionne(membre);
+  }
+
+  // Ferme la confirmation si aucune opération n'est en cours.
+  function fermerConfirmation() {
+    if (operationEnCours) {
+      return;
+    }
+
+    setMembreSelectionne(null);
+    setErreurOperation("");
+  }
+
+  // Enregistre le nouveau rôle auprès du serveur.
+  async function confirmerModificationRole() {
+    if (!membreSelectionne || operationEnCours) {
+      return;
+    }
+
+    setOperationEnCours(true);
+    setErreurOperation("");
+
+    try {
+      const resultat = await modifierRole(membreSelectionne.id, nouveauRole);
+
+      setMembreSelectionne(null);
+
+      setNotification(resultat.message || "Rôle modifié avec succès");
+
+      actualiserMembres();
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) {
+        setMembreSelectionne(null);
+        gererErreurAcces(error);
+        return;
+      }
+
+      if (error.status === 404) {
+        setMembreSelectionne(null);
+        actualiserMembres();
+        return;
+      }
+
+      setErreurOperation(error.message || "Impossible de modifier le rôle");
+    } finally {
+      setOperationEnCours(false);
+    }
+  }
+
   return (
     <main className="membres">
       <div className="membres__entete">
@@ -82,7 +155,12 @@ export default function Membres() {
             type="button"
             className="btn btn--plein"
             onClick={actualiserMembres}
-            disabled={chargement || afficherFormulaire}
+            disabled={
+              chargement ||
+              afficherFormulaire ||
+              Boolean(membreSelectionne) ||
+              operationEnCours
+            }
           >
             Actualiser
           </button>
@@ -95,7 +173,11 @@ export default function Membres() {
                 setNotification("");
                 setAfficherFormulaire(true);
               }}
-              disabled={afficherFormulaire}
+              disabled={
+                afficherFormulaire ||
+                Boolean(membreSelectionne) ||
+                operationEnCours
+              }
             >
               Ajouter un membre
             </button>
@@ -148,6 +230,7 @@ export default function Membres() {
                     <th scope="col">Identifiant</th>
                     <th scope="col">E-mail</th>
                     <th scope="col">Rôle</th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
 
@@ -168,6 +251,27 @@ export default function Membres() {
                           {membre.role}
                         </span>
                       </td>
+                      <td>
+                        <div className="membres__actions-ligne">
+                          <button
+                            type="button"
+                            className="btn btn--plein"
+                            onClick={() => ouvrirModificationRole(membre)}
+                            disabled={
+                              !peutModifierRole(membre) ||
+                              operationEnCours ||
+                              afficherFormulaire ||
+                              Boolean(membreSelectionne)
+                            }
+                          >
+                            Modifier le rôle
+                          </button>
+
+                          {!peutModifierRole(membre) && (
+                            <small>Dernier administrateur</small>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -176,6 +280,35 @@ export default function Membres() {
           </>
         )}
       </section>
+      {membreSelectionne && (
+        <ConfirmationMembre
+          titre="Modifier le rôle"
+          libelleConfirmation="Modifier le rôle"
+          onConfirmer={confirmerModificationRole}
+          onAnnuler={fermerConfirmation}
+          chargement={operationEnCours}
+          erreur={erreurOperation}
+        >
+          <p>
+            Membre : <strong>{membreSelectionne.nom}</strong>
+          </p>
+
+          <p>Rôle actuel : {membreSelectionne.role}</p>
+
+          <p>
+            Nouveau rôle : <strong>{nouveauRole}</strong>
+          </p>
+
+          {nouveauRole === "Administrateur" ? (
+            <p>
+              Ce membre pourra gérer les comptes et les rôles de
+              l&apos;organisation.
+            </p>
+          ) : (
+            <p>Ce membre perdra ses droits d&apos;administration.</p>
+          )}
+        </ConfirmationMembre>
+      )}
     </main>
   );
 }

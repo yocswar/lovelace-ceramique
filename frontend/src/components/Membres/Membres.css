@@ -117,3 +117,16 @@
     flex-direction: column;
   }
 }
+
+/* Actions disponibles pour chaque membre. */
+
+.membres__actions-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
+.membres__actions-ligne small {
+  font-size: var(--taille-petit);
+}
