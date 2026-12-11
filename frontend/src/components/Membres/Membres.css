@@ -92,30 +92,12 @@
   outline-color: var(--couleur-principale);
 }
 
-@media (max-width: 600px) {
-  .membres__entete {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .membres__tableau th,
-  .membres__tableau td {
-    padding: 0.75rem;
-  }
-}
-
 /* Actions principales de gestion des membres. */
 
 .membres__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--espace-2);
-}
-
-@media (max-width: 600px) {
-  .membres__actions {
-    flex-direction: column;
-  }
 }
 
 /* Actions disponibles pour chaque membre. */
@@ -129,4 +111,32 @@
 
 .membres__actions-ligne small {
   font-size: var(--taille-petit);
+}
+
+/* Action de suppression d'un membre. */
+
+.membres__supprimer {
+  background: var(--couleur-erreur);
+}
+
+.membres__supprimer:hover:not(:disabled) {
+  background: var(--couleur-erreur-texte);
+}
+
+/* Adaptation aux petits écrans. */
+
+@media (max-width: 600px) {
+  .membres__entete {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .membres__actions {
+    flex-direction: column;
+  }
+
+  .membres__tableau th,
+  .membres__tableau td {
+    padding: 0.75rem;
+  }
 }

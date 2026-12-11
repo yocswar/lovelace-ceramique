@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { listerMembres, modifierRole } from "../../services/membresApi.js";
+import {
+  listerMembres,
+  modifierRole,
+  supprimerMembre,
+} from "../../services/membresApi.js";
 import AjoutUtilisateurForm from "../AjoutUtilisateurForm/AjoutUtilisateurForm";
-import ConfirmationMembre from "../ConfirmationMembre/ConfirmationMembre";
 import Toast from "../Toast/Toast";
 import "./Membres.css";
 
@@ -11,21 +14,12 @@ export default function Membres() {
   const [erreur, setErreur] = useState("");
   const [actualisation, setActualisation] = useState(0);
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
-  const [notification, setNotification] = useState("");
-  const [membreSelectionne, setMembreSelectionne] = useState(null);
+  const [notification, setNotification] = useState(null);
   const [operationEnCours, setOperationEnCours] = useState(false);
-  const [erreurOperation, setErreurOperation] = useState("");
 
-  // Compte les administrateurs actifs de l'organisation.
   const nombreAdministrateurs = membres.filter(
     (membre) => membre.role === "Administrateur",
   ).length;
-
-  // Détermine le nouveau rôle du membre sélectionné.
-  const nouveauRole =
-    membreSelectionne?.role === "Administrateur"
-      ? "Collaborateur"
-      : "Administrateur";
 
   // Charge les membres actifs de l'organisation.
   useEffect(() => {
@@ -55,95 +49,133 @@ export default function Membres() {
 
     chargerMembres();
 
-    // Ignore les réponses reçues après le démontage du composant.
     return () => {
       actif = false;
     };
   }, [actualisation]);
 
-  // Déclenche une nouvelle récupération des membres.
+  // Actualise la liste après une modification.
   function actualiserMembres() {
     setChargement(true);
     setActualisation((precedent) => precedent + 1);
   }
 
-  // Ferme le formulaire après la création et actualise la liste.
+  // Ferme le formulaire après la création d'un membre.
   function membreCree(resultat) {
     setAfficherFormulaire(false);
 
-    setNotification(resultat.message || "Membre créé avec succès");
+    setNotification({
+      type: "success",
+      message: resultat.message || "Membre créé avec succès",
+    });
 
     actualiserMembres();
   }
 
-  // Masque les données si l'utilisateur perd ses droits d'accès.
+  // Masque les données en cas de perte des droits d'accès.
   function gererErreurAcces(error) {
     setAfficherFormulaire(false);
     setMembres([]);
-    setNotification("");
-
+    setNotification(null);
     setErreur(error.message || "Accès non autorisé");
 
     actualiserMembres();
   }
 
-  // Vérifie si le rôle du membre peut être modifié.
-  function peutModifierRole(membre) {
-    return !(membre.role === "Administrateur" && nombreAdministrateurs <= 1);
+  // Protège le dernier administrateur de l'organisation.
+  function estDernierAdministrateur(membre) {
+    return membre.role === "Administrateur" && nombreAdministrateurs <= 1;
   }
 
-  // Prépare la confirmation du changement de rôle.
-  function ouvrirModificationRole(membre) {
-    setNotification("");
-    setErreurOperation("");
-    setMembreSelectionne(membre);
-  }
-
-  // Ferme la confirmation si aucune opération n'est en cours.
-  function fermerConfirmation() {
-    if (operationEnCours) {
+  // Traite les erreurs des opérations administratives.
+  function gererErreurOperation(error) {
+    if (error.status === 401 || error.status === 403) {
+      gererErreurAcces(error);
       return;
     }
 
-    setMembreSelectionne(null);
-    setErreurOperation("");
+    setNotification({
+      type: "error",
+      message: error.message || "Une erreur est survenue",
+    });
+
+    if (error.status === 404 || error.status === 409) {
+      actualiserMembres();
+    }
   }
 
-  // Enregistre le nouveau rôle auprès du serveur.
-  async function confirmerModificationRole() {
-    if (!membreSelectionne || operationEnCours) {
+  // Modifie le rôle après confirmation.
+  async function changerRole(membre) {
+    if (operationEnCours || estDernierAdministrateur(membre)) {
+      return;
+    }
+
+    const nouveauRole =
+      membre.role === "Administrateur" ? "Collaborateur" : "Administrateur";
+
+    const confirmation = window.confirm(
+      `Modifier le rôle de ${membre.nom} ?\n\n` +
+        `${membre.role} → ${nouveauRole}`,
+    );
+
+    if (!confirmation) {
       return;
     }
 
     setOperationEnCours(true);
-    setErreurOperation("");
+    setNotification(null);
 
     try {
-      const resultat = await modifierRole(membreSelectionne.id, nouveauRole);
+      const resultat = await modifierRole(membre.id, nouveauRole);
 
-      setMembreSelectionne(null);
-
-      setNotification(resultat.message || "Rôle modifié avec succès");
+      setNotification({
+        type: "success",
+        message: resultat.message || "Rôle modifié avec succès",
+      });
 
       actualiserMembres();
     } catch (error) {
-      if (error.status === 401 || error.status === 403) {
-        setMembreSelectionne(null);
-        gererErreurAcces(error);
-        return;
-      }
-
-      if (error.status === 404) {
-        setMembreSelectionne(null);
-        actualiserMembres();
-        return;
-      }
-
-      setErreurOperation(error.message || "Impossible de modifier le rôle");
+      gererErreurOperation(error);
     } finally {
       setOperationEnCours(false);
     }
   }
+
+  // Supprime un membre après confirmation.
+  async function supprimer(membre) {
+    if (operationEnCours || estDernierAdministrateur(membre)) {
+      return;
+    }
+
+    const confirmation = window.confirm(
+      `Supprimer le compte de ${membre.nom} ?\n\n` +
+        "Ce membre ne pourra plus accéder à l'application.",
+    );
+
+    if (!confirmation) {
+      return;
+    }
+
+    setOperationEnCours(true);
+    setNotification(null);
+
+    try {
+      const resultat = await supprimerMembre(membre.id);
+
+      setNotification({
+        type: "success",
+        message: resultat.message || "Membre supprimé avec succès",
+      });
+
+      actualiserMembres();
+    } catch (error) {
+      gererErreurOperation(error);
+    } finally {
+      setOperationEnCours(false);
+    }
+  }
+
+  const actionsBloquees = chargement || operationEnCours || afficherFormulaire;
 
   return (
     <main className="membres">
@@ -155,12 +187,7 @@ export default function Membres() {
             type="button"
             className="btn btn--plein"
             onClick={actualiserMembres}
-            disabled={
-              chargement ||
-              afficherFormulaire ||
-              Boolean(membreSelectionne) ||
-              operationEnCours
-            }
+            disabled={actionsBloquees}
           >
             Actualiser
           </button>
@@ -170,14 +197,10 @@ export default function Membres() {
               type="button"
               className="btn btn--plein"
               onClick={() => {
-                setNotification("");
+                setNotification(null);
                 setAfficherFormulaire(true);
               }}
-              disabled={
-                afficherFormulaire ||
-                Boolean(membreSelectionne) ||
-                operationEnCours
-              }
+              disabled={actionsBloquees}
             >
               Ajouter un membre
             </button>
@@ -186,7 +209,7 @@ export default function Membres() {
       </div>
 
       {notification && !erreur && (
-        <Toast type="success" message={notification} />
+        <Toast type={notification.type} message={notification.message} />
       )}
 
       {afficherFormulaire && !erreur && (
@@ -200,11 +223,13 @@ export default function Membres() {
       <section
         className="membres__section"
         aria-labelledby="titre-liste-membres"
-        aria-busy={chargement}
+        aria-busy={chargement || operationEnCours}
       >
         <h2 id="titre-liste-membres">Membres de l&apos;organisation</h2>
 
         {chargement && <p role="status">Chargement des membres...</p>}
+
+        {operationEnCours && <p role="status">Traitement en cours...</p>}
 
         {!chargement && erreur && (
           <p role="alert" className="membres__erreur">
@@ -240,6 +265,7 @@ export default function Membres() {
                       <td>{membre.nom}</td>
                       <td>{membre.identifiant}</td>
                       <td>{membre.email}</td>
+
                       <td>
                         <span
                           className={`membres__role ${
@@ -251,23 +277,34 @@ export default function Membres() {
                           {membre.role}
                         </span>
                       </td>
+
                       <td>
                         <div className="membres__actions-ligne">
                           <button
                             type="button"
                             className="btn btn--plein"
-                            onClick={() => ouvrirModificationRole(membre)}
+                            onClick={() => changerRole(membre)}
                             disabled={
-                              !peutModifierRole(membre) ||
-                              operationEnCours ||
-                              afficherFormulaire ||
-                              Boolean(membreSelectionne)
+                              actionsBloquees ||
+                              estDernierAdministrateur(membre)
                             }
                           >
                             Modifier le rôle
                           </button>
 
-                          {!peutModifierRole(membre) && (
+                          <button
+                            type="button"
+                            className="btn btn--plein membres__supprimer"
+                            onClick={() => supprimer(membre)}
+                            disabled={
+                              actionsBloquees ||
+                              estDernierAdministrateur(membre)
+                            }
+                          >
+                            Supprimer
+                          </button>
+
+                          {estDernierAdministrateur(membre) && (
                             <small>Dernier administrateur</small>
                           )}
                         </div>
@@ -280,35 +317,6 @@ export default function Membres() {
           </>
         )}
       </section>
-      {membreSelectionne && (
-        <ConfirmationMembre
-          titre="Modifier le rôle"
-          libelleConfirmation="Modifier le rôle"
-          onConfirmer={confirmerModificationRole}
-          onAnnuler={fermerConfirmation}
-          chargement={operationEnCours}
-          erreur={erreurOperation}
-        >
-          <p>
-            Membre : <strong>{membreSelectionne.nom}</strong>
-          </p>
-
-          <p>Rôle actuel : {membreSelectionne.role}</p>
-
-          <p>
-            Nouveau rôle : <strong>{nouveauRole}</strong>
-          </p>
-
-          {nouveauRole === "Administrateur" ? (
-            <p>
-              Ce membre pourra gérer les comptes et les rôles de
-              l&apos;organisation.
-            </p>
-          ) : (
-            <p>Ce membre perdra ses droits d&apos;administration.</p>
-          )}
-        </ConfirmationMembre>
-      )}
     </main>
   );
 }
