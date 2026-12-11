@@ -392,6 +392,18 @@ final class UtilisateurController
                 return;
             }
 
+            // Empêche un administrateur de modifier son propre rôle.
+            if ($utilisateurId === (int) $administrateur['id']) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(
+                    403,
+                    'Vous ne pouvez pas modifier votre propre rôle'
+                );
+
+                return;
+            }
+
             $organisationId = (int) $administrateur['organisation_id'];
 
             $membre = $utilisateurModel->trouverMembre(
@@ -513,6 +525,18 @@ final class UtilisateurController
             );
 
             if ($administrateur === null) {
+                return;
+            }
+
+            // Empêche un administrateur de supprimer son propre compte.
+            if ($utilisateurId === (int) $administrateur['id']) {
+                $pdo->rollBack();
+
+                $this->repondreErreur(
+                    403,
+                    'Vous ne pouvez pas supprimer votre propre compte'
+                );
+
                 return;
             }
 
