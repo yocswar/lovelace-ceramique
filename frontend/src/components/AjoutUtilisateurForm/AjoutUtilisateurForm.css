@@ -1,0 +1,74 @@
+/* Formulaire de création d'un membre. */
+
+.ajout-utilisateur {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--couleur-surface);
+  border-radius: var(--rayon-carte);
+}
+
+.ajout-utilisateur h2 {
+  margin: 0;
+}
+
+.ajout-utilisateur label {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.ajout-utilisateur input[name],
+.ajout-utilisateur select[name] {
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-principale);
+  border-radius: var(--rayon-champ);
+}
+
+.ajout-utilisateur input:focus-visible,
+.ajout-utilisateur select:focus-visible,
+.ajout-utilisateur button:focus-visible {
+  outline: 2px solid var(--couleur-principale);
+  outline-offset: 2px;
+}
+
+/* Actions du formulaire. */
+
+.ajout-utilisateur__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.ajout-utilisateur__actions button {
+  flex: 1;
+}
+
+/* Messages d'avertissement et d'erreur. */
+
+.ajout-utilisateur__avertissement,
+.ajout-utilisateur__erreur {
+  margin: 0;
+  padding: var(--espace-2);
+  border-radius: var(--rayon-champ);
+  overflow-wrap: anywhere;
+}
+
+.ajout-utilisateur__avertissement {
+  background: var(--couleur-fond);
+  color: var(--couleur-principale);
+}
+
+.ajout-utilisateur__erreur {
+  background: var(--couleur-erreur-fond);
+  color: var(--couleur-erreur-texte);
+}
