@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Models\OrganisationModel;
 use App\Models\UtilisateurModel;
 use App\Services\UtilisateurValidator;
+use App\Services\Autorisation;
 use PDO;
 use Throwable;
 
@@ -102,30 +103,30 @@ final class UtilisateurController
 
     public function lister(): void
     {
-        header('Content-Type: application/json');
-
-        $connecte = \App\Services\JwtAuth::utilisateurConnecte();
-
-        if ($connecte === null) {
-            http_response_code(401);
-            echo json_encode(['message' => 'Non connecté']);
-            return;
-        }
+        header('Content-Type: application/json; charset=utf-8');
 
         try {
+            /** @var PDO $pdo */
             $pdo = require __DIR__ . '/../config/db.php';
 
             $model = new UtilisateurModel($pdo);
+            $autorisation = new Autorisation($model);
+
+            $connecte = $autorisation->utilisateurConnecte();
+
+            if ($connecte === null) {
+                $this->repondreErreur(401, 'Non connecté');
+                return;
+            }
 
             $utilisateurs = $model->listerPourUtilisateur(
-                (int) $connecte['sub']
+                (int) $connecte['id']
             );
 
             echo json_encode(['utilisateurs' => $utilisateurs]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             error_log($e->getMessage());
-            http_response_code(500);
-            echo json_encode(['message' => 'Erreur serveur']);
+            $this->repondreErreur(500, 'Erreur serveur');
         }
     }
 
