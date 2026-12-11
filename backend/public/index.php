@@ -38,7 +38,14 @@ switch ($path) {
 
     case '/api/connexion':
         $controller = new AuthController();
-        $controller->connexion();
+        switch ($method) {
+            case 'GET':
+                $controller->verifConnexion();
+                break;
+            case 'POST':
+                $controller->connexion();
+                break;
+        }
         break;
 
     case '/api/healthcheck':
@@ -83,10 +90,10 @@ switch ($path) {
         }
 
         break;
-        
+
     case '/api/tickets/ajout':
         $controller = new TicketController();
- 
+
         if ($method === 'POST') {
             $controller->creer();
         } else {
@@ -96,7 +103,7 @@ switch ($path) {
                 'message' => 'Méthode non autorisée'
             ]);
         }
- 
+
         break;
 
     // Création de commande : le catalogue de pièces alimente la liste déroulante du formulaire

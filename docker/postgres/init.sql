@@ -30,3 +30,4 @@ INSERT INTO piece (nom) VALUES
     ('Plat');
 
 COMMIT;
+
