@@ -7,6 +7,7 @@ import FormulaireOrganisation from "./components/FormulaireOrganisation/Formulai
 import Accueil from "./components/Accueil/Accueil";
 import Header from "./components/Header/Header";
 import FormulaireCommande from "./components/FormulaireCommande/FormulaireCommande";
+import Membres from "./components/Membres/Membres";
 import "./App.css";
 
 // Bloque l'accès aux pages privées si l'utilisateur n'a pas de token
@@ -47,12 +48,34 @@ function RouteProtegee({ children }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="/creation-organisation" element={<FormulaireOrganisation />} />
+      <Route
+        path="/creation-organisation"
+        element={<FormulaireOrganisation />}
+      />
       <Route path="/connexion" element={<FormulaireConnexion />} />
-      <Route path="/" element={<RouteProtegee><Accueil /></RouteProtegee>} />
+      <Route
+        path="/"
+        element={
+          <RouteProtegee>
+            <Accueil />
+          </RouteProtegee>
+        }
+      />
       <Route
         path="/creation-commande"
-        element={<RouteProtegee><FormulaireCommande /></RouteProtegee>}
+        element={
+          <RouteProtegee>
+            <FormulaireCommande />
+          </RouteProtegee>
+        }
+      />
+      <Route
+        path="/membres"
+        element={
+          <RouteProtegee>
+            <Membres />
+          </RouteProtegee>
+        }
       />
       <Route path="*" element={<p>Page introuvable</p>} />
     </Routes>
