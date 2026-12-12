@@ -1,0 +1,5 @@
+.timer-bloc { display: inline-flex; gap: 0.35rem; align-items: center; margin: 0.25rem 0; padding: 0.15rem 0.5rem; border-radius: 6px; background: #efe3d8; color: #5a3a26; font-variant-numeric: tabular-nums; }
+/* Tom : c'est le bloc qui clignote à la fin, pas la carte entière */
+.timer-bloc--termine { background: #8b5a3c; color: #fff; animation: timer-clignote 1s steps(2, start) infinite; }
+@keyframes timer-clignote { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .timer-bloc--termine { animation: none; } }
