@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Toast from "../Toast/Toast";
 import "./Kanban.css";
 import TicketMenu from "../TicketMenu/TicketMenu";
+import TimerBloc from "../TimerBloc/TimerBloc";
 import Chevron from "../Chevron/Chevron";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
@@ -415,6 +416,12 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
                   </div>
                   <p>
                     Commande n°{ticket.commande_id} · {ticket.nom_client}
+                    {ticket.timer_fin && (
+                    <TimerBloc
+                      timerFin={ticket.timer_fin}
+                      onFin={() => showToast("success", `${ticket.piece} (commande n°${ticket.commande_id}) : le timer est terminé`)}
+                    />
+                  )}
                   </p>
                   <button
                     className="kanban-artisan"
