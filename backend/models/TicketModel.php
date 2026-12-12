@@ -20,7 +20,7 @@ final class TicketModel
     {
         $stmt = $this->pdo->prepare(
             "SELECT ct.id, ct.commande_id, c.nom_client, c.statut,
-                    p.nom AS piece, ct.etape_id, u.nom AS artisan
+                p.nom AS piece, ct.piece_id, ct.etape_id, ct.timer_fin, u.nom AS artisan
             FROM commande_ticket ct
             JOIN commande c ON c.id = ct.commande_id
             JOIN piece p ON p.id = ct.piece_id
@@ -52,7 +52,8 @@ final class TicketModel
     // Passe le ticket à une autre étape (US.12)
     public function updateEtape(int $ticketId, int $etapeId): void
     {
-        $stmt = $this->pdo->prepare('UPDATE commande_ticket SET etape_id = :etape_id WHERE id = :id');
+                // Le timer appartient à l'étape quittée : on l'efface à chaque changement de colonne
+        $stmt = $this->pdo->prepare('UPDATE commande_ticket SET etape_id = :etape_id, timer_fin = NULL WHERE id = :id');
         $stmt->execute(['etape_id' => $etapeId, 'id' => $ticketId]);
     }
 
@@ -243,5 +244,26 @@ final class TicketModel
         $stmt->execute();
 
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+        //#109 : la fin est calculée par la base (NOW() + durée configurée), jamais envoyée par le navigateur.
+    // Renvoie null si aucun timer n'est configuré pour la pièce et l'étape actuelles du ticket.
+    public function lancerTimer(int $ticketId, int $organisationId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE commande_ticket ct
+            SET timer_fin = NOW() + make_interval(mins => tc.duree_minutes)
+            FROM timer_config tc
+            WHERE ct.id = :id
+                AND ct.deleted_at IS NULL
+                AND tc.organisation_id = :organisation_id
+                AND tc.piece_id = ct.piece_id
+                AND tc.etape_id = ct.etape_id
+            RETURNING ct.timer_fin'
+        );
+        $stmt->execute(['id' => $ticketId, 'organisation_id' => $organisationId]);
+        $fin = $stmt->fetchColumn();
+
+        return $fin === false ? null : (string) $fin;
     }
 }
