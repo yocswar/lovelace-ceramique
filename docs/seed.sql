@@ -158,4 +158,11 @@ INSERT INTO commande_ticket (commande_id, piece_id, etape_id, utilisateur_id) VA
  (29, 2, 7, NULL),      -- commande 29 : Bol, À faire
  (30, 7, 7, NULL);      -- commande 30 : Théière, À faire
 
+ -- Timer de démonstration (#109) : 2 minutes pour voir la fin du compte à rebours pendant une démo.
+-- Les noms plutôt que les id : l'ordre d'insertion des étapes n'est pas celui de leur rang.
+INSERT INTO timer_config (organisation_id, etape_id, piece_id, duree_minutes)
+SELECT 1, e.id, p.id, 2
+FROM etape e, piece p
+WHERE e.nom = 'Cuisson biscuit' AND p.nom = 'Bol';
+
 COMMIT;
