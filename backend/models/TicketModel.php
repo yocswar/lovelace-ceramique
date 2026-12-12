@@ -20,8 +20,8 @@ final class TicketModel
     {
         $stmt = $this->pdo->prepare(
             "SELECT ct.id, ct.commande_id, c.nom_client, c.statut,
-                p.nom AS piece, ct.piece_id, ct.etape_id, ct.timer_fin, u.nom AS artisan
-            FROM commande_ticket ct
+                p.nom AS piece, ct.piece_id, ct.etape_id,
+                    to_char(ct.timer_fin AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS timer_fin, u.nom AS artisan            FROM commande_ticket ct
             JOIN commande c ON c.id = ct.commande_id
             JOIN piece p ON p.id = ct.piece_id
             JOIN etape e ON e.id = ct.etape_id
@@ -259,7 +259,7 @@ final class TicketModel
                 AND tc.organisation_id = :organisation_id
                 AND tc.piece_id = ct.piece_id
                 AND tc.etape_id = ct.etape_id
-            RETURNING ct.timer_fin'
+            RETURNING to_char(ct.timer_fin AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS"Z"\')'
         );
         $stmt->execute(['id' => $ticketId, 'organisation_id' => $organisationId]);
         $fin = $stmt->fetchColumn();
