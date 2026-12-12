@@ -70,15 +70,19 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
     };
   }, [commandeId, rechargement, showToast]);
 
-    //#109 : chargées une fois, elles disent quelle pièce, dans quelle colonne, propose un timer
+  //#109 : chargées une fois, elles disent quelle pièce, dans quelle colonne, propose un timer
   useEffect(() => {
     let annule = false;
-    fetch("/api/timers", { headers: { Authorization: `Bearer ${getToken()}` } })
-      .then((response) => response.json())
-      .then((data) => {
+    async function chargerTimers() {
+      try {
+        const response = await fetch("/api/timers", { headers: { Authorization: `Bearer ${getToken()}` } });
+        const data = await response.json();
         if (!annule && data.status === "ok") setTimers(data.timers);
-      })
-      .catch(() => {}); // sans configs, le Kanban fonctionne normalement : on ignore
+      } catch {
+        // sans configs (réseau, 401…), le Kanban fonctionne normalement : pas de timer proposé
+      }
+    }
+    chargerTimers();
     return () => {
       annule = true;
     };
