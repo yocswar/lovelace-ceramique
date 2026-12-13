@@ -17,6 +17,10 @@ dialog.modale::backdrop {
   gap: 20px;
 }
 
+dialog.modale:not([open]) {
+  display: none;
+}
+
 .modale button {
   width: auto;
   min-width: 0;

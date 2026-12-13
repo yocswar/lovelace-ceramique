@@ -123,6 +123,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
       }
 
       actualiserStatut(commandeId, "terminee");
+      setModalFinalisation(false);
 
     } catch (error) {
       showToast("error", error.message);
