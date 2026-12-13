@@ -3,6 +3,7 @@ import Toast from "../Toast/Toast";
 import "./Kanban.css";
 import TicketMenu from "../TicketMenu/TicketMenu";
 import Chevron from "../Chevron/Chevron";
+import Modale from "../Modale/Modale";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
 function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie, ouvrirAjoutPiece }) {
@@ -302,21 +303,54 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           +
         </button>
       </header>
-      {modalFinalisation && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <h3>Finaliser la commande</h3>
+      
+        <Modale
+          ouvert={modalFinalisation}
+          titre="Finaliser la commande"
+          onFermer={() => setModalFinalisation(false)}
+        >
+          <p>Voulez-vous vraiment finaliser cette commande ?</p>
 
-            <p>Voulez-vous vraiment finaliser cette commande ?</p>
+          {nombreTicketsPerdus > 0 && (
+            <p className="avertissement-perte">
+              Attention : cette commande contient {nombreTicketsPerdus}
+              {" "}pièce(s) perdue(s).
+            </p>
+          )}
 
-            {nombreTicketsPerdus > 0 && (
-              <p className="avertissement-perte">
+          <p>
+            Une fois finalisée, cette commande ne sera
+            plus visible dans la liste des commandes actives.
+          </p>
+
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={finaliserCommande}>
+              Confirmer
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalFinalisation(false)}
+            >
+              Annuler
+            </button>
+          </div>
+        </Modale>
+
+          {/* <div className="modal-fond"> */}
+            {/* <div className="modal" role="dialog" aria-modal="true"> */}
+              {/* <h3>Finaliser la commande</h3> */}
+
+              {/* <p>Voulez-vous vraiment finaliser cette commande ?</p> */}
+
+            {/* {nombreTicketsPerdus > 0 && ( */}
+              {/* <p className="avertissement-perte">
                 Attention : cette commande contient {nombreTicketsPerdus}
                 {" "}pièce(s) perdue(s).
               </p>
-            )}
+            )} */}
 
-            <p>
+            {/* <p>
               Une fois finalisée, cette commande ne sera
               plus visible dans la liste des commandes actives.
             </p>
@@ -332,8 +366,8 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
               Annuler
             </button>
           </div>
-        </div>
-      )}
+        </div> */}
+    
 
       {ticketPerdu && (
         <div className="modal-fond">
