@@ -33,48 +33,6 @@ export function getUtilisateur() {
   }
 }
 
-// Récupère les informations de l'utilisateur connecté.
-export function getUtilisateur() {
-  try {
-    const utilisateur = JSON.parse(
-      localStorage.getItem(CLE_UTILISATEUR) || "null",
-    );
-
-    if (
-      !utilisateur ||
-      typeof utilisateur !== "object" ||
-      Array.isArray(utilisateur)
-    ) {
-      return null;
-    }
-
-    return utilisateur;
-  } catch {
-    return null;
-  }
-}
-
-// Récupère les informations de l'utilisateur connecté.
-export function getUtilisateur() {
-  try {
-    const utilisateur = JSON.parse(
-      localStorage.getItem(CLE_UTILISATEUR) || "null",
-    );
-
-    if (
-      !utilisateur ||
-      typeof utilisateur !== "object" ||
-      Array.isArray(utilisateur)
-    ) {
-      return null;
-    }
-
-    return utilisateur;
-  } catch {
-    return null;
-  }
-}
-
 // Enregistre les informations de connexion.
 export function enregistrerSession(token, utilisateur) {
   try {
