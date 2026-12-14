@@ -210,6 +210,23 @@ Composer est déjà dans le conteneur PHP.
 
 ```bash
 docker compose exec php composer install
+```
+
+**4.3 — Générer l'autoloader (obligatoire avant le healthcheck)**
+
+```bash
+docker compose exec php composer dump-autoload
+```
+
+À refaire à chaque ajout ou modification de classe dans les namespaces.
+
+
+
+**4.4 — Vérifier le healthcheck**
+
+Ouvrir http://localhost:8080/api/healthcheck ou lancer :
+
+```bash
 docker compose exec php composer dump-autoload   # obligatoire avant le healthcheck, à refaire à chaque nouvelle classe
 curl -i http://localhost:8080/api/healthcheck
 ```

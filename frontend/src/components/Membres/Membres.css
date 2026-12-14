@@ -1,0 +1,142 @@
+/* Page de gestion des membres de l'organisation. */
+
+.membres {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.membres__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.membres__section {
+  display: grid;
+  gap: var(--espace-2);
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--couleur-surface);
+  border-radius: var(--rayon-carte);
+}
+
+.membres__section h2 {
+  font-size: var(--taille-titre);
+}
+
+.membres__total {
+  font-size: var(--taille-petit);
+}
+
+/* Permet le défilement horizontal sur les petits écrans. */
+
+.membres__tableau-conteneur {
+  overflow-x: auto;
+}
+
+.membres__tableau {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.membres__tableau th,
+.membres__tableau td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--couleur-fond);
+  overflow-wrap: anywhere;
+}
+
+.membres__tableau th {
+  font-weight: 600;
+  background: var(--couleur-fond);
+}
+
+.membres__tableau tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Identification visuelle des rôles. */
+
+.membres__role {
+  display: inline-block;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--rayon-champ);
+  font-size: var(--taille-petit);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.membres__role--administrateur {
+  background: var(--couleur-principale);
+  color: var(--couleur-texte-clair);
+}
+
+.membres__role--collaborateur {
+  background: var(--couleur-fond);
+  color: var(--couleur-principale);
+}
+
+/* Message d'erreur renvoyé par l'API. */
+
+.membres__erreur {
+  padding: var(--espace-2);
+  background: var(--couleur-erreur-fond);
+  color: var(--couleur-erreur-texte);
+  border-radius: var(--rayon-champ);
+}
+
+.membres button:focus-visible {
+  outline-color: var(--couleur-principale);
+}
+
+/* Actions principales de gestion des membres. */
+
+.membres__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+/* Actions disponibles pour chaque membre. */
+
+.membres__actions-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-1);
+}
+
+.membres__actions-ligne small {
+  font-size: var(--taille-petit);
+}
+
+/* Action de suppression d'un membre. */
+
+.membres__supprimer {
+  background: var(--couleur-erreur);
+}
+
+.membres__supprimer:hover:not(:disabled) {
+  background: var(--couleur-erreur-texte);
+}
+
+/* Adaptation aux petits écrans. */
+
+@media (max-width: 600px) {
+  .membres__entete {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .membres__actions {
+    flex-direction: column;
+  }
+
+  .membres__tableau th,
+  .membres__tableau td {
+    padding: 0.75rem;
+  }
+}

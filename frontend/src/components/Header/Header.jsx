@@ -27,10 +27,10 @@ function Header() {
           <h1 className="fc-nom-appli">PotterPilot</h1>
         </Link>
 
-        <nav className="header_nav">
-          <Link to="/" className="btn btn--contour">
-            Tableau de bord
-          </Link>
+                <nav className="header_nav">
+                    <Link to="/tableau-de-bord" className="btn btn--contour">
+                        Tableau de bord
+                    </Link>
 
           <span className="header_separator"></span>
 

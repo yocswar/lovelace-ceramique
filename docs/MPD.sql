@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS "utilisateur" (
 	"nom" VARCHAR(50) NOT NULL,
 	"organisation_id" INTEGER NOT NULL,
 	"role" ROLE NOT NULL,
+	"deleted_at" TIMESTAMP WITH TIME ZONE NULL,
 	PRIMARY KEY("id")
 );
 
