@@ -339,27 +339,52 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         </Modale>
 
       {ticketPerdu && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <p>
-              "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
-            </p>
-            <button onClick={recreerPiece}>Oui, recréer</button>
-            <button onClick={() => setTicketPerdu(null)}>Non</button>
+        <Modale
+          ouvert={Boolean(ticketPerdu)}
+          onFermer={() => setTicketPerdu(null)}
+        >
+          <p>
+            "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={recreerPiece}>
+              Oui, recréer
+            </button>
+
+            <button type="button" onClick={() => setTicketPerdu(null)}>
+              Non
+            </button>
           </div>
-        </div>
+        </Modale>
       )}
 
       {ticketASupprimer && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <p>
-              Voulez-vous vraiment supprimer le ticket « {ticketASupprimer.piece} » ?
-            </p>
-            <button onClick={supprimerTicket}>Valider</button>
-            <button onClick={() => setTicketASupprimer(null)}>Annuler</button>
+        <Modale
+        ouvert={Boolean(ticketASupprimer)}
+        onFermer={() => setTicketASupprimer(null)}
+        >
+          <p>
+            Voulez-vous vraiment supprimer le ticket "{ticketASupprimer.piece}" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={supprimerTicket}>
+              Valider
+            </button>
+
+            <button type="button" onClick={() => setTicketASupprimer(null)}>
+              Annuler
+            </button>
           </div>
-        </div>
+        </Modale>
+        // <div className="modal-fond">
+        //   <div className="modal" role="dialog" aria-modal="true">
+        //     <p>
+        //       Voulez-vous vraiment supprimer le ticket « {ticketASupprimer.piece} » ?
+        //     </p>
+        //     <button onClick={supprimerTicket}>Valider</button>
+        //     <button onClick={() => setTicketASupprimer(null)}>Annuler</button>
+        //   </div>
+        // </div>
       )}
 
       <div className="kanban" style={{ display: plie ? "none" : "flex" }}>
