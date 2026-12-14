@@ -338,38 +338,6 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           </div>
         </Modale>
 
-          {/* <div className="modal-fond"> */}
-            {/* <div className="modal" role="dialog" aria-modal="true"> */}
-              {/* <h3>Finaliser la commande</h3> */}
-
-              {/* <p>Voulez-vous vraiment finaliser cette commande ?</p> */}
-
-            {/* {nombreTicketsPerdus > 0 && ( */}
-              {/* <p className="avertissement-perte">
-                Attention : cette commande contient {nombreTicketsPerdus}
-                {" "}pièce(s) perdue(s).
-              </p>
-            )} */}
-
-            {/* <p>
-              Une fois finalisée, cette commande ne sera
-              plus visible dans la liste des commandes actives.
-            </p>
-
-            <button type="button" onClick={finaliserCommande}>
-              Confirmer
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModalFinalisation(false)}
-            >
-              Annuler
-            </button>
-          </div>
-        </div> */}
-    
-
       {ticketPerdu && (
         <div className="modal-fond">
           <div className="modal" role="dialog" aria-modal="true">
