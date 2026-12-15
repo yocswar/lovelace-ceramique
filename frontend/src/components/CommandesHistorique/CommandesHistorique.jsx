@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useCallback, useMemo } from 'react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
 import { getToken } from '../../utils/auth.js';
 import './CommandesHistorique.css';
 
@@ -111,43 +111,49 @@ function DetailCommande({ commande }) {
 /* ---------- Composant principal ---------- */
 
 function CommandesHistorique() {
-  const [commandes, setCommandes] = useState([]);
-  const [chargement, setChargement] = useState(true);
-  const [erreur, setErreur] = useState(null);
   const [dateDebut, setDateDebut] = useState('');
   const [dateFin, setDateFin] = useState('');
   const [commandeOuverte, setCommandeOuverte] = useState(null);
 
-  const charger = useCallback(async () => {
-    setChargement(true);
-    setErreur(null);
-    try {
-      // L'organisation est déduite du token côté serveur
-      const params = new URLSearchParams();
-      if (dateDebut) params.append('date_debut', dateDebut);
-      if (dateFin) params.append('date_fin', dateFin);
+  // Dernière réponse reçue, avec les filtres pour lesquels elle a été obtenue
+  const [reponse, setReponse] = useState({ cle: null, commandes: [], erreur: null });
 
-      const res = await fetch(`/api/commandes/historique?${params}`, {
-        headers: { Authorization: `Bearer ${getToken()}` },
+  const cle = `${dateDebut}|${dateFin}`;
+  // Tant que la réponse mémorisée ne correspond pas aux filtres actuels, on charge
+  const chargement = reponse.cle !== cle;
+  const { commandes, erreur } = reponse;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const params = new URLSearchParams();
+    if (dateDebut) params.append('date_debut', dateDebut);
+    if (dateFin) params.append('date_fin', dateFin);
+
+    // L'organisation est déduite du token côté serveur
+    fetch(`/api/commandes/historique?${params}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const body = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(body?.message || `Erreur HTTP ${res.status}`);
+        }
+        return extraireCommandes(body);
+      })
+      .then((liste) => {
+        setReponse({ cle, commandes: liste, erreur: null });
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        console.error('Historique commandes :', err);
+        setReponse({ cle, commandes: [], erreur: err.message });
       });
 
-      const body = await res.json().catch(() => null);
-
-      if (!res.ok) {
-        throw new Error(body?.message || `Erreur HTTP ${res.status}`);
-      }
-
-      setCommandes(extraireCommandes(body));
-      setCommandeOuverte(null);
-    } catch (err) {
-      console.error('Historique commandes :', err);
-      setErreur(err.message);
-    } finally {
-      setChargement(false);
-    }
-  }, [dateDebut, dateFin]);
-
-  useEffect(() => { charger(); }, [charger]);
+    // Annule la requête précédente si les filtres changent ou si le composant disparaît
+    return () => controller.abort();
+  }, [cle, dateDebut, dateFin]);
 
   const basculer = (id) =>
     setCommandeOuverte((courante) => (courante === id ? null : id));
@@ -175,7 +181,9 @@ function CommandesHistorique() {
 
       {chargement && <p className="chargement">Chargement de l'historique…</p>}
 
-      {erreur && <p className="erreur" role="alert">{erreur}</p>}
+      {!chargement && erreur && (
+        <p className="erreur" role="alert">{erreur}</p>
+      )}
 
       {!chargement && !erreur && commandes.length === 0 && (
         <p className="vide">Aucune commande finalisée pour le moment.</p>
