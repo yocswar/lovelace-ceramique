@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider } from "../ToastProvider/ToastProvider";
+import ToastProvider from "../ToastProvider/ToastProvider";
 import { StrictMode } from "react";
 import RedirectionAvecToast from "./RedirectionAvecToast";
 

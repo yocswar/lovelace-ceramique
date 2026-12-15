@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider, useToast } from "./ToastProvider";
+import ToastProvider from "./ToastProvider";
+import { useToast } from "./useToast";
 
 // Petit composant qui déclenche des toasts via le hook
 function Declencheur() {
