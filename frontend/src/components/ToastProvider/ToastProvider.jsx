@@ -1,10 +1,8 @@
-// ToastContext.jsx
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import Toast from "../Toast/Toast";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Toast from "../Toast/Toast"; // adapte le chemin
+import { ToastContext } from "./ToastContext";
 
-const ToastContext = createContext(null);
-
-export function ToastProvider({ children }) {
+export default function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
   const timer = useRef(null);
 
@@ -23,5 +21,3 @@ export function ToastProvider({ children }) {
     </ToastContext.Provider>
   );
 }
-
-export const useToast = () => useContext(ToastContext);

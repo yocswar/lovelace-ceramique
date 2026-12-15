@@ -1,6 +1,6 @@
 // App.jsx
-import { useEffect, useState, useCallback } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Routes, Route } from "react-router-dom";
 import FormulaireConnexion from "./components/FormulaireConnexion/FormulaireConnexion";
 import { getToken, getUtilisateur, verifToken, estAdministrateur } from "./utils/auth.js";
 import FormulaireOrganisation from "./components/FormulaireOrganisation/FormulaireOrganisation";
@@ -14,12 +14,6 @@ import "./App.css";
 
 // Bloque l'accès aux pages privées si l'utilisateur n'a pas de token
 function RouteProtegee({ children, adminOnly = false }) {
-  const [toast, setToast] = useState(null);
-  
-  const showToast = useCallback((type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 3000); // disparaît après 3 s
-  }, []);
 
   // null = vérification en cours, true = connecté, false = non connecté
   const [estConnecte, setEstConnecte] = useState(null);

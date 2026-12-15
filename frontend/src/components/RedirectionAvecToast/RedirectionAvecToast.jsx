@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useToast } from "../ToastProvider/ToastProvider";
+import { useToast } from "../ToastProvider/useToast";
 import { Navigate } from "react-router-dom";
 
 export default function RedirectionAvecToast({ to, type = "error", message }) {
