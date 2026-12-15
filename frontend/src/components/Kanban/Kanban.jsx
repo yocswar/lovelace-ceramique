@@ -476,9 +476,10 @@ function Kanban({
           <p>Ticket : {ticketSelectionne.piece}</p>
 
           <select
-              value={utilisateurSelectionne}
-              onChange={(e) => setUtilisateurSelectionne(e.target.value)}
-            >
+            className="select-assignation"
+            value={utilisateurSelectionne}
+            onChange={(e) => setUtilisateurSelectionne(e.target.value)}
+          >
               <option value="">Choisir un utilisateur</option>
               <option value="aucun">Aucun utilisateur (désassigner)</option>
 

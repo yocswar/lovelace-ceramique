@@ -33,15 +33,6 @@ function AjouterPieceModal({ commande, onClose, onCreated }) {
     chargerPieces();
   }, []);
 
-  // Échap = Annuler
-  // useEffect(() => {
-  //   function surTouche(e) {
-  //     if (e.key === "Escape") onClose();
-  //   }
-  //   window.addEventListener("keydown", surTouche);
-  //   return () => window.removeEventListener("keydown", surTouche);
-  // }, [onClose]);
-
   async function valider(e) {
     e.preventDefault();
     setMessage("");
