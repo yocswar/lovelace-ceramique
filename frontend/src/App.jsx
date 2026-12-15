@@ -1,18 +1,26 @@
 // App.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import FormulaireConnexion from "./components/FormulaireConnexion/FormulaireConnexion";
-import { getToken, getUtilisateur, verifToken } from "./utils/auth.js";
+import { getToken, getUtilisateur, verifToken, estAdministrateur } from "./utils/auth.js";
 import FormulaireOrganisation from "./components/FormulaireOrganisation/FormulaireOrganisation";
 import Accueil from "./components/Accueil/Accueil";
 import Header from "./components/Header/Header";
 import FormulaireCommande from "./components/FormulaireCommande/FormulaireCommande";
 import Membres from "./components/Membres/Membres";
 import TableauDeBord from "./components/TableauDeBord/TableauDeBord";
+import RedirectionAvecToast from "./components/RedirectionAvecToast/RedirectionAvecToast";
 import "./App.css";
 
 // Bloque l'accès aux pages privées si l'utilisateur n'a pas de token
-function RouteProtegee({ children }) {
+function RouteProtegee({ children, adminOnly = false }) {
+  const [toast, setToast] = useState(null);
+  
+  const showToast = useCallback((type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3000); // disparaît après 3 s
+  }, []);
+
   // null = vérification en cours, true = connecté, false = non connecté
   const [estConnecte, setEstConnecte] = useState(null);
 
@@ -30,7 +38,7 @@ function RouteProtegee({ children }) {
   }, []);
 
   if (!getToken() || !getUtilisateur()) {
-    return <Navigate to="/connexion" replace />;
+    return <RedirectionAvecToast to="/connexion" message="Session expirée. Veuillez vous reconnecter" />;
   }
 
   if (estConnecte === null) {
@@ -38,7 +46,11 @@ function RouteProtegee({ children }) {
   }
 
   if (!estConnecte) {
-    return <Navigate to="/connexion" replace />;
+    return <RedirectionAvecToast to="/connexion" message="Session expirée. Veuillez vous reconnecter" />;
+  }
+
+  if (adminOnly && !estAdministrateur()) {
+    return <RedirectionAvecToast to="/" message="Accès réservé aux administrateurs" />;
   }
 
   // Ajout d'un return pour afficher unniquement le header quand l'utilisateur est connectée
@@ -97,7 +109,7 @@ export default function App() {
       <Route
         path="/membres"
         element={
-          <RouteProtegee>
+          <RouteProtegee adminOnly>
             <Membres />
           </RouteProtegee>
         }
