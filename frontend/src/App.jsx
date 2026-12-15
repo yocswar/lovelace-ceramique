@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import FormulaireConnexion from "./components/FormulaireConnexion/FormulaireConnexion";
-import { verifToken } from "./utils/auth.js";
+import { getToken, getUtilisateur, verifToken } from "./utils/auth.js";
 import FormulaireOrganisation from "./components/FormulaireOrganisation/FormulaireOrganisation";
 import Accueil from "./components/Accueil/Accueil";
 import Header from "./components/Header/Header";
@@ -29,6 +29,10 @@ function RouteProtegee({ children }) {
     };
   }, []);
 
+  if (!getToken() || !getUtilisateur()) {
+    return <Navigate to="/connexion" replace />;
+  }
+
   if (estConnecte === null) {
     return <p>Chargement…</p>; // ou un spinner
   }
@@ -53,7 +57,19 @@ export default function App() {
         path="/creation-organisation"
         element={<FormulaireOrganisation />}
       />
+      <Route
+        path="/creation-organisation"
+        element={<FormulaireOrganisation />}
+      />
       <Route path="/connexion" element={<FormulaireConnexion />} />
+      <Route
+        path="/"
+        element={
+          <RouteProtegee>
+            <Accueil />
+          </RouteProtegee>
+        }
+      />
       <Route
         path="/"
         element={

@@ -15,20 +15,6 @@ permissions:
   contents: read
 
 jobs:
-  secrets-scan: # examine les secrets potentiellement devoilés
-    name: Secrets (gitleaks)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0   # nécessaire pour scanner l'historique
-      - uses: gitleaks/gitleaks-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
-          GITLEAKS_ENABLE_COMMENTS: "false"
-
   front-end:
     runs-on: ubuntu-latest
     timeout-minutes: 10

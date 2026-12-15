@@ -1,0 +1,45 @@
+version: 2
+updates:
+  # Dépendances JavaScript (frontend)
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  # Dépendances PHP (backend)
+  - package-ecosystem: "composer"
+    directory: "/backend"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  # Images de base des Dockerfiles
+  - package-ecosystem: "docker"
+    directories:
+      - "/"
+      - "/frontend"
+      - "/docker/nginx"
+      - "/docker/pgadmin"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  # Images déclarées dans Docker Compose
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+  # Actions GitHub (CI, Security, CD)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+      day: "monday"
