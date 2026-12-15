@@ -1,9 +1,4 @@
 <?php
-// Contrôleur des commandes : reçoit la requête, vérifie le token et les données, demande au modèle, répond via la vue.
-// POST /api/commandes  → crée une commande et ses tickets
-//
-// Corps attendu du POST :
-// { "nom_client": "Mme Martin", "pieces": [ { "piece_id": 3, "quantite": 2 }, ... ] }
 
 declare(strict_types=1);
 
@@ -59,6 +54,52 @@ final class CommandeController
             $this->view->error(
                 500,
                 'Erreur lors de la récupération des commandes'
+            );
+        }
+    }
+
+    // GET /api/commandes/historique?date_debut=YYYY-MM-DD&date_fin=YYYY-MM-DD
+    public function historique(): void
+    {
+        try {
+            /** @var PDO $pdo */
+            $pdo = require __DIR__ . '/../config/db.php';
+
+            $autorisation = new Autorisation(
+                new UtilisateurModel($pdo)
+            );
+
+            $utilisateur = $autorisation->utilisateurConnecte();
+
+            if ($utilisateur === null) {
+                $this->view->error(401, 'Authentification requise');
+                return;
+            }
+
+            $dateDebut = trim((string) ($_GET['date_debut'] ?? ''));
+            $dateFin = trim((string) ($_GET['date_fin'] ?? ''));
+
+            foreach ([$dateDebut, $dateFin] as $date) {
+                if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                    $this->view->error(422, 'Format de date invalide (AAAA-MM-JJ attendu)');
+                    return;
+                }
+            }
+
+            // L'organisation vient du token, jamais du paramètre "id" envoyé par le client
+            $commandes = (new CommandeModel($pdo))->recupererHistorique(
+                (int) $utilisateur['organisation_id'],
+                $dateDebut !== '' ? $dateDebut : null,
+                $dateFin !== '' ? $dateFin : null
+            );
+
+            $this->view->retourCommandes($commandes);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+
+            $this->view->error(
+                500,
+                'Erreur lors de la récupération de l\'historique'
             );
         }
     }
@@ -149,6 +190,7 @@ final class CommandeController
         }
     }
 
+    // PATCH /api/commandes
     public function finaliser(): void
     {
         try {
@@ -167,7 +209,7 @@ final class CommandeController
             }
 
             $data = json_decode(
-                file_get_contents('php://input'),
+                (string) file_get_contents('php://input'),
                 true
             );
 

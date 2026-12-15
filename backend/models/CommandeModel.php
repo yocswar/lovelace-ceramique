@@ -13,7 +13,7 @@ final class CommandeModel
 {
     public function __construct(private PDO $pdo) {}
 
-    // Récupération des commandes avec le statut "a_faire" ou "en_cours" de la plus ancienne à la plus récente
+    // Récupération des commandes avec le statut "a_faire", "en_cours" ou "a_finaliser", de la plus ancienne à la plus récente
     public function recupererCommandesEnCours(int $id): array
     {
         try {
@@ -35,6 +35,65 @@ final class CommandeModel
         }
     }
 
+    // Historique : commandes terminées ou livrées de l'organisation, avec le détail des pièces.
+    // $dateDebut / $dateFin (AAAA-MM-JJ) sont optionnelles ; la date de fin est incluse.
+    public function recupererHistorique(int $organisationId, ?string $dateDebut, ?string $dateFin): array
+    {
+        $sql = '
+            SELECT c.id,
+                   c.nom_client,
+                   c.date_creation,
+                   c.date_finalisation,
+                   c.statut,
+                   COALESCE(
+                       json_agg(
+                           json_build_object(
+                               \'id\', ct.id,
+                               \'piece_id\', ct.piece_id,
+                               \'piece_nom\', p.nom,
+                               \'etape_id\', ct.etape_id,
+                               \'etape_nom\', e.nom
+                           )
+                           ORDER BY ct.id
+                       ) FILTER (WHERE ct.id IS NOT NULL),
+                       \'[]\'
+                   ) AS pieces
+            FROM commande c
+            JOIN utilisateur u ON u.id = c.utilisateur_id
+            LEFT JOIN commande_ticket ct
+                   ON ct.commande_id = c.id
+                  AND ct.deleted_at IS NULL
+            LEFT JOIN piece p ON p.id = ct.piece_id
+            LEFT JOIN etape e ON e.id = ct.etape_id
+            WHERE u.organisation_id = :org
+              AND c.statut IN (\'terminee\', \'livree\')
+        ';
+        $params = ['org' => $organisationId];
+
+        if ($dateDebut !== null) {
+            $sql .= ' AND c.date_creation >= :debut';
+            $params['debut'] = $dateDebut;
+        }
+        if ($dateFin !== null) {
+            $sql .= ' AND c.date_creation < (CAST(:fin AS date) + 1)';
+            $params['fin'] = $dateFin;
+        }
+
+        $sql .= ' GROUP BY c.id ORDER BY COALESCE(c.date_finalisation, c.date_creation) DESC, c.id DESC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        $lignes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($lignes as &$ligne) {
+            $ligne['pieces'] = json_decode($ligne['pieces'], true);
+        }
+        unset($ligne);
+
+        return $lignes;
+    }
+
     public function updateStatut(int $commandeId, string $statut): void
     {
         $stmt = $this->pdo->prepare(
@@ -54,7 +113,8 @@ final class CommandeModel
     {
         $stmt = $this->pdo->prepare(
             "UPDATE commande c
-            SET statut = 'terminee'
+            SET statut = 'terminee',
+                date_finalisation = NOW()
             WHERE c.id = :commande_id
             AND c.statut = 'a_finaliser'
             AND c.utilisateur_id IN (
