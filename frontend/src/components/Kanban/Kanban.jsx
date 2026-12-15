@@ -386,15 +386,6 @@ function Kanban({
             </button>
           </div>
         </Modale>
-        // <div className="modal-fond">
-        //   <div className="modal" role="dialog" aria-modal="true">
-        //     <p>
-        //       Voulez-vous vraiment supprimer le ticket « {ticketASupprimer.piece} » ?
-        //     </p>
-        //     <button onClick={supprimerTicket}>Valider</button>
-        //     <button onClick={() => setTicketASupprimer(null)}>Annuler</button>
-        //   </div>
-        // </div>
       )}
 
       <div className="kanban" style={{ display: plie ? "none" : "flex" }}>
@@ -475,14 +466,16 @@ function Kanban({
           );
         })}
       </div>
+
       {ticketSelectionne && (
-        <div className="modal-fond">
-          <div className="modal">
-            <h3>Assigner un utilisateur</h3>
+        <Modale
+          ouvert={Boolean(ticketSelectionne)}
+          titre="Assigner un utilisateur"
+          onFermer={() => setTicketSelectionne(null)}
+        >
+          <p>Ticket : {ticketSelectionne.piece}</p>
 
-            <p>Ticket : {ticketSelectionne.piece}</p>
-
-            <select
+          <select
               value={utilisateurSelectionne}
               onChange={(e) => setUtilisateurSelectionne(e.target.value)}
             >
@@ -494,18 +487,21 @@ function Kanban({
                   {utilisateur.nom}
                 </option>
               ))}
-            </select>
+          </select>
 
-            <button
-              disabled={!utilisateurSelectionne}
-              onClick={assignerUtilisateur}
-            >
-              Assigner
-            </button>
+            <div className="modale-conteneur-boutons">    
+              <button
+                disabled={!utilisateurSelectionne}
+                onClick={assignerUtilisateur}
+              >
+                Assigner
+              </button>
 
-            <button onClick={() => setTicketSelectionne(null)}>Fermer</button>
+              <button onClick={() => setTicketSelectionne(null)}>
+                Fermer
+              </button>
           </div>
-        </div>
+        </Modale>
       )}
       {toast && <Toast type={toast.type} message={toast.message} />}
     </section>
