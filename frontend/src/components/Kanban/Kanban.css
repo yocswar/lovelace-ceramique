@@ -76,14 +76,6 @@
   cursor: pointer;
 }
 
-.avertissement-perte {
-    color: #b45309;
-    font-weight: bold;
-    background-color: #fff3cd;
-    padding: 12px;
-    border-radius: 8px;
-}
-
 .bouton-finaliser {
     background-color: transparent;
     color: #e5d6c1;

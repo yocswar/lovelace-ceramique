@@ -79,6 +79,14 @@
   color: var(--couleur-principale);
 }
 
+.membres__transition-role {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin: 25px 0;
+}
+
 /* Message d'erreur renvoyé par l'API. */
 
 .membres__erreur {

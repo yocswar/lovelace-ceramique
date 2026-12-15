@@ -326,7 +326,7 @@ function Kanban({
           <p>Voulez-vous vraiment finaliser cette commande ?</p>
 
           {nombreTicketsPerdus > 0 && (
-            <p className="avertissement-perte">
+            <p className="modale-avertissement">
               Attention : cette commande contient {nombreTicketsPerdus}
               {" "}pièce(s) perdue(s).
             </p>
