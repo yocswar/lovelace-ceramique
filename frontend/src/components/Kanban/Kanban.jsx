@@ -491,13 +491,17 @@ function Kanban({
 
             <div className="modale-conteneur-boutons">    
               <button
+                type="button"
                 disabled={!utilisateurSelectionne}
                 onClick={assignerUtilisateur}
               >
                 Assigner
               </button>
 
-              <button onClick={() => setTicketSelectionne(null)}>
+              <button 
+              type="button"
+              onClick={() => setTicketSelectionne(null)}
+              >
                 Fermer
               </button>
           </div>

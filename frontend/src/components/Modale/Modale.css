@@ -42,10 +42,6 @@ dialog.modale button {
   cursor: pointer;
 }
 
-dialog.modale button:hover {
-  background: #74330f;
-}
-
 .modale-conteneur-boutons {
   display: flex;
   justify-content: center;
