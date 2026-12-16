@@ -310,10 +310,20 @@ Créer un fichier dans `migrations/` au format `NNN_description.sql`, avec un nu
 
 ```
 migrations/
-├── 001_init_tables.sql
-├── 002_add_users.sql
-└── 003_add_orders.sql
+├── 001_etapes.sql
+├── 002_statut-commande.sql
+├── 003_utilisateurs.sql
+└── 004_historique-commandes.sql
 ```
+
+| Migration | Contenu |
+| --------- | ------- |
+| `001_etapes.sql` | Mise à jour des étapes de fabrication. |
+| `002_statut-commande.sql` | Statut `a_finaliser` et suppression logique des tickets. |
+| `003_utilisateurs.sql` | Suppression logique des utilisateurs. |
+| `004_historique-commandes.sql` | Colonne `commande.date_finalisation` (historique des commandes). Les commandes déjà terminées ou livrées gardent une valeur vide. |
+
+Ne pas ajouter de `BEGIN` / `COMMIT` dans un nouveau script : `migrate.sh` ouvre déjà la transaction, et un `COMMIT` interne la fermerait avant la mise à jour de `system`.
 
 Puis relancer :
 
