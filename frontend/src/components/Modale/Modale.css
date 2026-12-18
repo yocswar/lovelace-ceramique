@@ -8,7 +8,7 @@ dialog.modale {
   border-radius: 16px;
   border: none;
   width: 100%;
-  max-width: 420px;
+  max-width: 500px;
   max-height: calc(100% - 40px);
   overflow-y: auto;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
@@ -42,13 +42,28 @@ dialog.modale button {
   cursor: pointer;
 }
 
-dialog.modale button:hover {
-  background: #74330f;
-}
-
 .modale-conteneur-boutons {
   display: flex;
   justify-content: center;
   gap: 12px;
   margin-top: 25px;
 }
+
+.modale-avertissement {
+    color: #b45309;
+    font-weight: bold;
+    background-color: #fff3cd;
+    padding: 12px;
+    margin: 10px 0 10px -3px;
+    border-radius: 8px;
+}
+
+dialog.modale button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+dialog.modale button:hover:not(:disabled) {
+  background: #74330f;
+}
+

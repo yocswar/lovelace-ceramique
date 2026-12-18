@@ -3,6 +3,7 @@ import Toast from "../Toast/Toast";
 import "./Kanban.css";
 import TicketMenu from "../TicketMenu/TicketMenu";
 import Chevron from "../Chevron/Chevron";
+import Modale from "../Modale/Modale";
 import { getToken } from "../../utils/auth.js";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
@@ -133,6 +134,8 @@ function Kanban({
       }
 
       actualiserStatut(commandeId, "terminee");
+      setModalFinalisation(false);
+
     } catch (error) {
       showToast("error", error.message);
     }
@@ -314,25 +317,27 @@ function Kanban({
           +
         </button>
       </header>
-      {modalFinalisation && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <h3>Finaliser la commande</h3>
+      
+        <Modale
+          ouvert={modalFinalisation}
+          titre="Finaliser la commande"
+          onFermer={() => setModalFinalisation(false)}
+        >
+          <p>Voulez-vous vraiment finaliser cette commande ?</p>
 
-            <p>Voulez-vous vraiment finaliser cette commande ?</p>
-
-            {nombreTicketsPerdus > 0 && (
-              <p className="avertissement-perte">
-                Attention : cette commande contient {nombreTicketsPerdus}{" "}
-                pièce(s) perdue(s).
-              </p>
-            )}
-
-            <p>
-              Une fois finalisée, cette commande ne sera plus visible dans la
-              liste des commandes actives.
+          {nombreTicketsPerdus > 0 && (
+            <p className="modale-avertissement">
+              Attention : cette commande contient {nombreTicketsPerdus}
+              {" "}pièce(s) perdue(s).
             </p>
+          )}
 
+          <p>
+            Une fois finalisée, cette commande ne sera
+            plus visible dans la liste des commandes actives.
+          </p>
+
+          <div className="modale-conteneur-boutons">
             <button type="button" onClick={finaliserCommande}>
               Confirmer
             </button>
@@ -341,33 +346,46 @@ function Kanban({
               Annuler
             </button>
           </div>
-        </div>
-      )}
+        </Modale>
 
       {ticketPerdu && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <p>
-              "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire"
-              ?
-            </p>
-            <button onClick={recreerPiece}>Oui, recréer</button>
-            <button onClick={() => setTicketPerdu(null)}>Non</button>
+        <Modale
+          ouvert={Boolean(ticketPerdu)}
+          onFermer={() => setTicketPerdu(null)}
+        >
+          <p>
+            "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={recreerPiece}>
+              Oui, recréer
+            </button>
+
+            <button type="button" onClick={() => setTicketPerdu(null)}>
+              Non
+            </button>
           </div>
-        </div>
+        </Modale>
       )}
 
       {ticketASupprimer && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <p>
-              Voulez-vous vraiment supprimer le ticket «{" "}
-              {ticketASupprimer.piece} » ?
-            </p>
-            <button onClick={supprimerTicket}>Valider</button>
-            <button onClick={() => setTicketASupprimer(null)}>Annuler</button>
+        <Modale
+        ouvert={Boolean(ticketASupprimer)}
+        onFermer={() => setTicketASupprimer(null)}
+        >
+          <p>
+            Voulez-vous vraiment supprimer le ticket "{ticketASupprimer.piece}" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={supprimerTicket}>
+              Valider
+            </button>
+
+            <button type="button" onClick={() => setTicketASupprimer(null)}>
+              Annuler
+            </button>
           </div>
-        </div>
+        </Modale>
       )}
 
       <div className="kanban" style={{ display: plie ? "none" : "flex" }}>
@@ -448,17 +466,20 @@ function Kanban({
           );
         })}
       </div>
+
       {ticketSelectionne && (
-        <div className="modal-fond">
-          <div className="modal">
-            <h3>Assigner un utilisateur</h3>
+        <Modale
+          ouvert={Boolean(ticketSelectionne)}
+          titre="Assigner un utilisateur"
+          onFermer={() => setTicketSelectionne(null)}
+        >
+          <p>Ticket : {ticketSelectionne.piece}</p>
 
-            <p>Ticket : {ticketSelectionne.piece}</p>
-
-            <select
-              value={utilisateurSelectionne}
-              onChange={(e) => setUtilisateurSelectionne(e.target.value)}
-            >
+          <select
+            className="select-assignation"
+            value={utilisateurSelectionne}
+            onChange={(e) => setUtilisateurSelectionne(e.target.value)}
+          >
               <option value="">Choisir un utilisateur</option>
               <option value="aucun">Aucun utilisateur (désassigner)</option>
 
@@ -467,18 +488,25 @@ function Kanban({
                   {utilisateur.nom}
                 </option>
               ))}
-            </select>
+          </select>
 
-            <button
-              disabled={!utilisateurSelectionne}
-              onClick={assignerUtilisateur}
-            >
-              Assigner
-            </button>
+            <div className="modale-conteneur-boutons">    
+              <button
+                type="button"
+                disabled={!utilisateurSelectionne}
+                onClick={assignerUtilisateur}
+              >
+                Assigner
+              </button>
 
-            <button onClick={() => setTicketSelectionne(null)}>Fermer</button>
+              <button 
+              type="button"
+              onClick={() => setTicketSelectionne(null)}
+              >
+                Fermer
+              </button>
           </div>
-        </div>
+        </Modale>
       )}
       {toast && <Toast type={toast.type} message={toast.message} />}
     </section>
