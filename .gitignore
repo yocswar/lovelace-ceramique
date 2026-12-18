@@ -3,7 +3,6 @@
 .env.*
 !.env.example
 phpinfo.txt
-.env.production
 
 # Dépendances
 vendor/
