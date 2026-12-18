@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { getUtilisateur } from "../../utils/auth.js";
 import "./TableauDeBord.css";
+import CommandesHistorique from '../CommandesHistorique/CommandesHistorique';
 
 export default function TableauDeBord() {
   const utilisateur = getUtilisateur();
@@ -46,8 +47,8 @@ export default function TableauDeBord() {
       </section>
 
       <section className="tableau-de-bord__carte">
-        <h2>Commandes prêtes à livrer</h2>
-        <p>Les commandes terminées apparaîtront ici.</p>
+        <h2>Historique des commandes finalisées</h2>
+        <CommandesHistorique />
       </section>
 
       {/* Espace réservé aux administrateurs de l'organisation. */}

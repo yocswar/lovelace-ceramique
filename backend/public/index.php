@@ -146,6 +146,22 @@ switch ($path) {
         }
         break;
 
+    // Historique : commandes finalisées (terminée / livrée) d'une organisation
+    case '/api/commandes/historique':
+        $controller = new CommandeController();
+
+        if ($method === 'GET') {
+            $controller->historique();
+        } else {
+            http_response_code(405);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Méthode non autorisée'
+            ]);
+        }
+
+        break;
+
     case '/api/utilisateurs':
         $controller = new UtilisateurController();
         switch ($method) {
