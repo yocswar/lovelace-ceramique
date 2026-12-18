@@ -71,7 +71,10 @@ describe("AjouterPieceModal", () => {
     simulerApi({});
     const { onClose } = afficher();
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent(screen.getByRole("dialog"),
+    // Simule l'événement "cancel" déclenché par la touche Échap sur la balise HTML dialog.
+    new Event("cancel", { cancelable: true }));
+
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
 
     expect(onClose).toHaveBeenCalledTimes(2);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getToken } from "../../utils/auth.js";
 import "./AjouterPieceModal.css";
+import Modale from "../Modale/Modale";
 
 // Modale d'ajout d'une pièce à une commande (bouton « + » du header).
 // Props : commande { id, nom_client }, onClose(), onCreated()
@@ -31,15 +32,6 @@ function AjouterPieceModal({ commande, onClose, onCreated }) {
 
     chargerPieces();
   }, []);
-
-  // Échap = Annuler
-  useEffect(() => {
-    function surTouche(e) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", surTouche);
-    return () => window.removeEventListener("keydown", surTouche);
-  }, [onClose]);
 
   async function valider(e) {
     e.preventDefault();
@@ -84,17 +76,15 @@ function AjouterPieceModal({ commande, onClose, onCreated }) {
   }
 
   return (
-    <div className="modale-fond" onClick={onClose}>
+    <Modale
+      ouvert={true}
+      titre={`Ajouter une pièce à la commande n°${commande.id}`}
+      onFermer={onClose}
+    >
       <form
-        className="modale"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modale-titre"
-        onClick={(e) => e.stopPropagation()}
+        className="formulaire-ajout-piece"
         onSubmit={valider}
       >
-        <h2 id="modale-titre">Ajouter une pièce à la commande n°{commande.id}</h2>
-
         <label>
           Nom du client
           <input type="text" value={commande.nom_client} readOnly />
@@ -102,7 +92,11 @@ function AjouterPieceModal({ commande, onClose, onCreated }) {
 
         <label>
           Type de pièce
-          <select value={pieceId} onChange={(e) => setPieceId(e.target.value)} required>
+          <select
+            value={pieceId}
+            onChange={(e) => setPieceId(e.target.value)}
+            required
+          >
             <option value="">— Sélectionner —</option>
             {pieces.map((piece) => (
               <option key={piece.id} value={piece.id}>
@@ -126,16 +120,26 @@ function AjouterPieceModal({ commande, onClose, onCreated }) {
 
         {message && <p className="modale-erreur">{message}</p>}
 
-        <div className="modale-actions">
+        <div className="modale-conteneur-boutons">
+          <button 
+            type="submit" 
+            disabled={
+              envoi ||
+              !pieceId ||
+              !Number.isInteger(quantite) ||
+              quantite < 1 ||
+              quantite > 50
+            }
+          >
+            {envoi ? "Création…" : "Valider"}
+          </button>
+
           <button type="button" onClick={onClose} disabled={envoi}>
             Annuler
           </button>
-          <button type="submit" disabled={envoi}>
-            {envoi ? "Création…" : "Valider"}
-          </button>
         </div>
       </form>
-    </div>
+    </Modale>
   );
 }
 

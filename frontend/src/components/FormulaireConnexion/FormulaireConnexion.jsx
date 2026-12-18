@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { enregistrerSession } from "../../utils/auth.js";
 import "./FormulaireConnexion.css";
 import LogoPotterPilot from "../LogoPotterPilot/LogoPotterPilot.jsx";
 
@@ -17,8 +18,6 @@ function FormulaireConnexion() {
   const idMdp = `${uid}-mdp`;
   const idErreur = `${uid}-erreur`;
   const redirectTo = "/"; // URL de redirection après connexion réussie
-  const CLE_TOKEN = "token";
-  const CLE_UTILISATEUR = "utilisateur";
 
   const navigate = useNavigate();
 
@@ -42,7 +41,10 @@ function FormulaireConnexion() {
           Accept: "application/json",
         },
         credentials: "include", // nécessaire si le serveur pose un cookie de session
-        body: JSON.stringify({ identifiant: identifiant.trim(), mdp: motDePasse }),
+        body: JSON.stringify({
+          identifiant: identifiant.trim(),
+          mdp: motDePasse,
+        }),
       });
 
       let data = null;
@@ -56,16 +58,16 @@ function FormulaireConnexion() {
         if (reponse.status === 400 || reponse.status === 401) {
           setErreur(
             data?.message ||
-              "Adresse e-mail ou mot de passe incorrect. Vérifiez vos informations et réessayez."
+              "Adresse e-mail ou mot de passe incorrect. Vérifiez vos informations et réessayez.",
           );
         } else if (reponse.status === 429) {
           setErreur(
-            "Trop de tentatives. Patientez quelques minutes avant de réessayer."
+            "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
           );
         } else {
           setErreur(
             data?.message ||
-              "Le serveur a rencontré un problème. Réessayez dans un instant."
+              "Le serveur a rencontré un problème. Réessayez dans un instant.",
           );
         }
         return;
@@ -73,28 +75,26 @@ function FormulaireConnexion() {
 
       if (data?.status !== "ok" || !data?.token || !data?.utilisateur) {
         setErreur(
-          data?.message || "Réponse inattendue du serveur. Réessayez dans un instant."
+          data?.message ||
+            "Réponse inattendue du serveur. Réessayez dans un instant.",
         );
         return;
       }
- 
-      try {
-        localStorage.setItem(CLE_TOKEN, data.token);
-        localStorage.setItem(CLE_UTILISATEUR, JSON.stringify(data.utilisateur));
-      } catch (e) {
-        console.log("Erreur token : ",e);
+
+      if (!enregistrerSession(data.token, data.utilisateur)) {
         setErreur(
-          "Impossible d’enregistrer la session : le stockage du navigateur est désactivé ou saturé."
+          "Impossible d’enregistrer la session : le stockage du navigateur est désactivé ou saturé.",
         );
+
         return;
       }
- 
+
       const { utilisateur } = data;
 
       navigate(redirectTo, { state: { utilisateur } });
     } catch {
       setErreur(
-        "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+        "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
       );
     } finally {
       setChargement(false);
@@ -108,7 +108,11 @@ function FormulaireConnexion() {
           <LogoPotterPilot className="fc-logo" />
           <h1 className="fc-nom-appli">PotterPilot</h1>
         </div>
-        <form className="fc-form" onSubmit={handleSubmit} aria-labelledby={`${uid}-titre`}>
+        <form
+          className="fc-form"
+          onSubmit={handleSubmit}
+          aria-labelledby={`${uid}-titre`}
+        >
           <h1 id={`${uid}-titre`} className="fc-titre">
             Connecte-toi à ton espace
           </h1>
@@ -156,16 +160,23 @@ function FormulaireConnexion() {
           </div>
 
           <div className="fc-actions">
-            <button type="submit" className="btn btn--contour fc-envoyer" disabled={chargement}>
+            <button
+              type="submit"
+              className="btn btn--contour fc-envoyer"
+              disabled={chargement}
+            >
               {chargement ? "Connexion en cours…" : "Se connecter"}
             </button>
-            <button type="button" className="btn btn--contour" onClick={() => navigate("/creation-organisation")}>
+            <button
+              type="button"
+              className="btn btn--contour"
+              onClick={() => navigate("/creation-organisation")}
+            >
               Créer une organisation
             </button>
           </div>
         </form>
       </div>
-      
     </main>
   );
 }

@@ -8,6 +8,7 @@ import AjoutUtilisateurForm from "../AjoutUtilisateurForm/AjoutUtilisateurForm";
 import { getUtilisateur } from "../../utils/auth.js";
 import Toast from "../Toast/Toast";
 import "./Membres.css";
+import Modale from "../Modale/Modale";
 
 export default function Membres() {
   const [membres, setMembres] = useState([]);
@@ -17,6 +18,8 @@ export default function Membres() {
   const [afficherFormulaire, setAfficherFormulaire] = useState(false);
   const [notification, setNotification] = useState(null);
   const [operationEnCours, setOperationEnCours] = useState(false);
+  const [modifierMembre, setModifierMembre] = useState(null);
+  const [membreASupprimer, setMembreASupprimer] = useState(null);
 
   const utilisateurConnecte = getUtilisateur();
 
@@ -120,6 +123,7 @@ export default function Membres() {
     }
   }
 
+
   // Modifie le rôle après confirmation.
   async function changerRole(membre) {
     if (actionsBloquees || membreProtege(membre)) {
@@ -128,15 +132,6 @@ export default function Membres() {
 
     const nouveauRole =
       membre.role === "Administrateur" ? "Collaborateur" : "Administrateur";
-
-    const confirmation = window.confirm(
-      `Modifier le rôle de ${membre.nom} ?\n\n` +
-        `${membre.role} → ${nouveauRole}`,
-    );
-
-    if (!confirmation) {
-      return;
-    }
 
     setOperationEnCours(true);
     setNotification(null);
@@ -163,15 +158,15 @@ export default function Membres() {
       return;
     }
 
-    const confirmation = window.confirm(
-      `Supprimer le compte de ${membre.nom} ?\n\n` +
-        "Les pièces restant à fabriquer seront désassignées.\n" +
-        "L'historique de production sera conservé.",
-    );
+    // const confirmation = window.confirm(
+    //   `Supprimer le compte de ${membre.nom} ?\n\n` +
+    //     "Les pièces restant à fabriquer seront désassignées.\n" +
+    //     "L'historique de production sera conservé.",
+    // );
 
-    if (!confirmation) {
-      return;
-    }
+    // if (!confirmation) {
+    //   return;
+    // }
 
     setOperationEnCours(true);
     setNotification(null);
@@ -303,7 +298,7 @@ export default function Membres() {
                           <button
                             type="button"
                             className="btn btn--plein"
-                            onClick={() => changerRole(membre)}
+                            onClick={() => setModifierMembre(membre)}
                             disabled={actionsBloquees || membreProtege(membre)}
                           >
                             Modifier le rôle
@@ -312,7 +307,7 @@ export default function Membres() {
                           <button
                             type="button"
                             className="btn btn--plein membres__supprimer"
-                            onClick={() => supprimer(membre)}
+                            onClick={() => setMembreASupprimer(membre)}
                             disabled={actionsBloquees || membreProtege(membre)}
                           >
                             Supprimer
@@ -335,6 +330,95 @@ export default function Membres() {
           </>
         )}
       </section>
+      
+        {modifierMembre && (
+          <Modale
+            ouvert={true}
+            titre="Modifier le rôle"
+            onFermer={() => setModifierMembre(null)}
+          >
+            <p>Modifier le rôle de {modifierMembre.nom} ?</p>
+
+            <p className="membres__transition-role">
+              <span
+                className={`membres__role ${
+                  modifierMembre.role === "Administrateur"
+                    ? "membres__role--administrateur"
+                    : "membres__role--collaborateur"
+                }`}
+              >
+                {modifierMembre.role}
+              </span>
+
+              {" → "}
+
+              <span
+                className={`membres__role ${
+                  modifierMembre.role === "Administrateur"
+                    ? "membres__role--collaborateur"
+                    : "membres__role--administrateur"
+                }`}
+              >
+                {modifierMembre.role === "Administrateur"
+                  ? "Collaborateur"
+                  : "Administrateur"}
+              </span>
+            </p>
+
+            <div className="modale-conteneur-boutons">
+              <button
+                type="button"
+                onClick={() => {
+                  changerRole(modifierMembre);
+                  setModifierMembre(null);
+                }}
+              >
+                Valider
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModifierMembre(null)}
+              >
+                Annuler
+              </button>
+            </div>
+          </Modale>
+        )}
+        
+        {membreASupprimer && (
+          <Modale
+            ouvert={true}
+            titre="Supprimer un membre"
+            onFermer={() => setMembreASupprimer(null)}
+          >
+            <p>Supprimer le compte de {membreASupprimer.nom} ?</p>
+
+            <p className="modale-avertissement">
+              Les pièces restant à fabriquer seront désassignées.
+              L'historique de production sera conservé.
+            </p>
+
+            <div className="modale-conteneur-boutons">
+              <button
+                type="button"
+                onClick={() => {
+                  supprimer(membreASupprimer);
+                  setMembreASupprimer(null);
+                }}
+              >
+                Valider
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMembreASupprimer(null)}
+              >
+                Annuler
+              </button>
+            </div>
+          </Modale>
+        )}
     </main>
   );
 }

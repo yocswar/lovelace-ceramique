@@ -5,9 +5,19 @@ import TicketMenu from "../TicketMenu/TicketMenu";
 import TimerBloc from "../TimerBloc/TimerBloc";
 import { getToken } from "../../utils/auth.js";
 import Chevron from "../Chevron/Chevron";
+import Modale from "../Modale/Modale";
+import { getToken } from "../../utils/auth.js";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
-function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie, ouvrirAjoutPiece }) {
+function Kanban({
+  commandeId,
+  titre,
+  actualiserStatut,
+  statut,
+  plie,
+  togglePlie,
+  ouvrirAjoutPiece,
+}) {
   const [etapes, setEtapes] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,11 +43,11 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
   const chargerUtilisateurs = () => {
     fetch("/api/utilisateurs", {
       headers: {
-        Authorization: "Bearer " + localStorage.getItem("token")
-      }
+        Authorization: `Bearer ${getToken()}`,
+      },
     })
-      .then(response => response.json())
-      .then(data => setUtilisateurs(data.utilisateurs));
+      .then((response) => response.json())
+      .then((data) => setUtilisateurs(data.utilisateurs));
   };
 
   // On recharge si la commande change ou si "rechargement" est incrémenté.
@@ -139,9 +149,9 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer " + localStorage.getItem("token")
+          Authorization: `Bearer ${getToken()}`,
         },
-        body: JSON.stringify({ id: commandeId })
+        body: JSON.stringify({ id: commandeId }),
       });
 
       const data = await response.json();
@@ -151,6 +161,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
       }
 
       actualiserStatut(commandeId, "terminee");
+      setModalFinalisation(false);
 
     } catch (error) {
       showToast("error", error.message);
@@ -172,7 +183,12 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
 
       // Copie locale de la carte perdue : pas besoin de recharger tout le Kanban.
       // etapes[0] = "À faire", car le back renvoie les étapes triées par ordre.
-      const nouvelleCarte = { ...ticketPerdu, id: data.ticket_id, etape_id: etapes[0].id, artisan: null };
+      const nouvelleCarte = {
+        ...ticketPerdu,
+        id: data.ticket_id,
+        etape_id: etapes[0].id,
+        artisan: null,
+      };
       setTickets((prev) => [...prev, nouvelleCarte]);
 
       actualiserStatut(commandeId, "en_cours");
@@ -211,7 +227,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer " + localStorage.getItem("token"),
+          Authorization: `Bearer ${getToken()}`,
         },
         body: JSON.stringify({ id: ticketASupprimer.id }),
       });
@@ -222,7 +238,9 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
       }
 
       // La carte disparaît de la colonne sans recharger le Kanban
-      setTickets((prev) => prev.filter((ticket) => ticket.id !== ticketASupprimer.id));
+      setTickets((prev) =>
+        prev.filter((ticket) => ticket.id !== ticketASupprimer.id),
+      );
       actualiserStatut(commandeId, data.statut_commande);
       showToast("success", data.message || "Ticket supprimé");
     } catch (error) {
@@ -242,20 +260,23 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + localStorage.getItem("token")
+        Authorization: `Bearer ${getToken()}`,
       },
       body: JSON.stringify({
         id: ticketSelectionne.id,
-        utilisateur_id: utilisateurSelectionne === "aucun"
-          ? null
-          : Number(utilisateurSelectionne)
-      })
+        utilisateur_id:
+          utilisateurSelectionne === "aucun"
+            ? null
+            : Number(utilisateurSelectionne),
+      }),
     });
 
     if (response.ok) {
       showToast(
         "success",
-        utilisateurSelectionne === "aucun" ? "Utilisateur désassigné !" : "Utilisateur assigné !"
+        utilisateurSelectionne === "aucun"
+          ? "Utilisateur désassigné !"
+          : "Utilisateur assigné !",
       );
       setRechargement((n) => n + 1); // Recharge les tickets
       setTicketSelectionne(null); // Sort de la modal
@@ -265,13 +286,10 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
   }
 
   function calculerProgressionTicket(ticket) {
-
-    const etapesFabrication = etapes.filter(
-      (etape) => etape.nom !== "Perte"
-    );
+    const etapesFabrication = etapes.filter((etape) => etape.nom !== "Perte");
 
     const indexEtape = etapesFabrication.findIndex(
-      (etape) => etape.id === ticket.etape_id
+      (etape) => etape.id === ticket.etape_id,
     );
 
     if (indexEtape === -1 || etapesFabrication.length <= 1) {
@@ -297,12 +315,10 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
 
   const progressionCommande = calculerProgressionCommande();
 
-  const etapePerte = etapes.find(
-    (etape) => etape.nom === "Perte"
-  );
+  const etapePerte = etapes.find((etape) => etape.nom === "Perte");
 
   const nombreTicketsPerdus = tickets.filter(
-    (ticket) => ticket.etape_id === etapePerte?.id
+    (ticket) => ticket.etape_id === etapePerte?.id,
   ).length;
 
   if (loading) {
@@ -324,10 +340,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
         <h2>{titre}</h2>
 
         <div className="progression-commande">
-          <progress
-            value={progressionCommande}
-            max={100}
-          />
+          <progress value={progressionCommande} max={100} />
           <span>{Math.round(progressionCommande)}%</span>
         </div>
 
@@ -350,80 +363,100 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           +
         </button>
       </header>
-      {modalFinalisation && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <h3>Finaliser la commande</h3>
+      
+        <Modale
+          ouvert={modalFinalisation}
+          titre="Finaliser la commande"
+          onFermer={() => setModalFinalisation(false)}
+        >
+          <p>Voulez-vous vraiment finaliser cette commande ?</p>
 
-            <p>Voulez-vous vraiment finaliser cette commande ?</p>
-
-            {nombreTicketsPerdus > 0 && (
-              <p className="avertissement-perte">
-                Attention : cette commande contient {nombreTicketsPerdus}
-                {" "}pièce(s) perdue(s).
-              </p>
-            )}
-
-            <p>
-              Une fois finalisée, cette commande ne sera
-              plus visible dans la liste des commandes actives.
+          {nombreTicketsPerdus > 0 && (
+            <p className="modale-avertissement">
+              Attention : cette commande contient {nombreTicketsPerdus}
+              {" "}pièce(s) perdue(s).
             </p>
+          )}
 
+          <p>
+            Une fois finalisée, cette commande ne sera
+            plus visible dans la liste des commandes actives.
+          </p>
+
+          <div className="modale-conteneur-boutons">
             <button type="button" onClick={finaliserCommande}>
               Confirmer
             </button>
 
-            <button
-              type="button"
-              onClick={() => setModalFinalisation(false)}
-            >
+            <button type="button" onClick={() => setModalFinalisation(false)}>
               Annuler
             </button>
           </div>
-        </div>
-      )}
+        </Modale>
 
       {ticketPerdu && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <p>
-              "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
-            </p>
-            <button onClick={recreerPiece}>Oui, recréer</button>
-            <button onClick={() => setTicketPerdu(null)}>Non</button>
+        <Modale
+          ouvert={Boolean(ticketPerdu)}
+          onFermer={() => setTicketPerdu(null)}
+        >
+          <p>
+            "{ticketPerdu.piece}" est perdue. Recréer la pièce dans "À faire" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={recreerPiece}>
+              Oui, recréer
+            </button>
+
+            <button type="button" onClick={() => setTicketPerdu(null)}>
+              Non
+            </button>
           </div>
-        </div>
+        </Modale>
       )}
 
         {ticketTimer && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
+        <Modale
+        ouvert={Boolean(ticketTimer)}
+        onFermer={() => setTicketTimer(null)}
+        >
+          <div className="modale-conteneur-boutons">
             <p>
               Lancer le timer de {ticketTimer.duree} min pour "{ticketTimer.piece}" ?
             </p>
             <button onClick={lancerTimer}>Oui, lancer</button>
             <button onClick={() => setTicketTimer(null)}>Non</button>
           </div>
-        </div>
+        </Modale>
       )}
 
       {ticketASupprimer && (
-        <div className="modal-fond">
-          <div className="modal" role="dialog" aria-modal="true">
-            <p>
-              Voulez-vous vraiment supprimer le ticket « {ticketASupprimer.piece} » ?
-            </p>
-            <button onClick={supprimerTicket}>Valider</button>
-            <button onClick={() => setTicketASupprimer(null)}>Annuler</button>
+        <Modale
+        ouvert={Boolean(ticketASupprimer)}
+        onFermer={() => setTicketASupprimer(null)}
+        >
+          <p>
+            Voulez-vous vraiment supprimer le ticket "{ticketASupprimer.piece}" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button type="button" onClick={supprimerTicket}>
+              Valider
+            </button>
+
+            <button type="button" onClick={() => setTicketASupprimer(null)}>
+              Annuler
+            </button>
           </div>
-        </div>
+        </Modale>
       )}
 
       <div className="kanban" style={{ display: plie ? "none" : "flex" }}>
         {etapes.map((etape) => {
-          const cartes = tickets.filter((ticket) => ticket.etape_id === etape.id);
+          const cartes = tickets.filter(
+            (ticket) => ticket.etape_id === etape.id,
+          );
           // Toutes les colonnes acceptent la carte, sauf celle où elle est déjà
-          const estCible = ticketGlisse !== null && ticketGlisse.etape_id !== etape.id;
+          const estCible =
+            ticketGlisse !== null && ticketGlisse.etape_id !== etape.id;
 
           return (
             <div
@@ -437,7 +470,9 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
               onDrop={(event) => {
                 event.preventDefault();
                 // dataTransfer stocke du texte : Number() le remet en nombre, comme ticket.id
-                const ticketId = Number(event.dataTransfer.getData("text/plain"));
+                const ticketId = Number(
+                  event.dataTransfer.getData("text/plain"),
+                );
                 finGlisser();
                 changerEtape(ticketId, etape.id);
               }}
@@ -460,7 +495,7 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
                   onDragEnd={finGlisser}
                 >
                   <div className="kanban-carte-entete">
-                  <p className="kanban-piece">{ticket.piece}</p>
+                    <p className="kanban-piece">{ticket.piece}</p>
                     <TicketMenu
                       actions={[
                         {
@@ -498,39 +533,47 @@ function Kanban({ commandeId, titre, actualiserStatut, statut, plie, togglePlie,
           );
         })}
       </div>
+
       {ticketSelectionne && (
-        <div className="modal-fond">
-          <div className="modal">
-            <h3>Assigner un utilisateur</h3>
+        <Modale
+          ouvert={Boolean(ticketSelectionne)}
+          titre="Assigner un utilisateur"
+          onFermer={() => setTicketSelectionne(null)}
+        >
+          <p>Ticket : {ticketSelectionne.piece}</p>
 
-            <p>Ticket : {ticketSelectionne.piece}</p>
-
-            <select
-              value={utilisateurSelectionne}
-              onChange={(e) => setUtilisateurSelectionne(e.target.value)}
-            >
+          <select
+            className="select-assignation"
+            value={utilisateurSelectionne}
+            onChange={(e) => setUtilisateurSelectionne(e.target.value)}
+          >
               <option value="">Choisir un utilisateur</option>
               <option value="aucun">Aucun utilisateur (désassigner)</option>
 
-              {utilisateurs.map(utilisateur => (
+              {utilisateurs.map((utilisateur) => (
                 <option key={utilisateur.id} value={utilisateur.id}>
                   {utilisateur.nom}
                 </option>
               ))}
-            </select>
+          </select>
 
-            <button
-              disabled={!utilisateurSelectionne}
-              onClick={assignerUtilisateur}
-            >
-              Assigner
-            </button>
+            <div className="modale-conteneur-boutons">    
+              <button
+                type="button"
+                disabled={!utilisateurSelectionne}
+                onClick={assignerUtilisateur}
+              >
+                Assigner
+              </button>
 
-            <button onClick={() => setTicketSelectionne(null)}>
-              Fermer
-            </button>
+              <button 
+              type="button"
+              onClick={() => setTicketSelectionne(null)}
+              >
+                Fermer
+              </button>
           </div>
-        </div>
+        </Modale>
       )}
       {toast && <Toast type={toast.type} message={toast.message} />}
     </section>

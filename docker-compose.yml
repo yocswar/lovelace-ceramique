@@ -48,6 +48,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   nginx:
     build:
@@ -81,7 +83,10 @@ services:
       - nginx
 
   pgadmin:
-    image: dpage/pgadmin4:9
+    image: lovelace-ceramique-pgadmin:dev
+    build:
+      context: ./docker/pgadmin
+      dockerfile: Dockerfile
     container_name: lovelace_pgadmin
     restart: unless-stopped
     ports:
@@ -92,6 +97,25 @@ services:
       PGADMIN_CONFIG_SERVER_MODE: "False"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    image: postgres:17-alpine          # même version que la base, fournit psql
+    container_name: lovelace_migrate
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      MIGRATE_BASELINE: ${MIGRATE_BASELINE:-0}
+    volumes:
+      - ./migrations:/migrations:ro
+      - ./docker/postgres/migrate.sh:/migrate.sh:ro
+    entrypoint: ["sh", "/migrate.sh"]
     depends_on:
       postgres:
         condition: service_healthy

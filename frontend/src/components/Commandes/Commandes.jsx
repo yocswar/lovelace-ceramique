@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getToken } from "../../utils/auth.js";
+import { getToken, getUtilisateur } from "../../utils/auth.js";
 import Kanban from "../Kanban/Kanban";
 import AjouterPieceModal from "../AjouterPieceModal/AjouterPieceModal";
 import "./Commandes.css";
@@ -36,26 +36,34 @@ function Commandes() {
   function pieceAjoutee(commandeId) {
     actualiserStatut(commandeId, "en_cours");
     setPlies((prev) => ({ ...prev, [commandeId]: false }));
-    setVersions((prev) => ({ ...prev, [commandeId]: (prev[commandeId] ?? 0) + 1 }));
+    setVersions((prev) => ({
+      ...prev,
+      [commandeId]: (prev[commandeId] ?? 0) + 1,
+    }));
   }
 
   useEffect(() => {
     async function chargerCommande() {
       try {
         // Récupérer les informations de l'utilisateur connecté
-        const utilisateur = JSON.parse(localStorage.getItem("utilisateur") || "null");
+        const utilisateur = getUtilisateur();
 
         if (!utilisateur) {
-          throw new Error("Erreur lors de la récupération des informations de l'utilisateur");
+          throw new Error(
+            "Erreur lors de la récupération des informations de l'utilisateur",
+          );
         }
 
-        const response = await fetch("/api/commandes?id=" + utilisateur.organisation_id, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${getToken()}`,
+        const response = await fetch(
+          "/api/commandes?id=" + utilisateur.organisation_id,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${getToken()}`,
+            },
           },
-        });
+        );
         const data = await response.json();
 
         if (!response.ok) {
@@ -77,7 +85,7 @@ function Commandes() {
   function actualiserStatut(commandeId, nouveauStatut) {
     if (nouveauStatut === "terminee") {
       setCommandes((prev) =>
-        prev.filter((commande) => commande.id !== commandeId)
+        prev.filter((commande) => commande.id !== commandeId),
       );
       return;
     }
@@ -86,8 +94,8 @@ function Commandes() {
       prev.map((commande) =>
         commande.id === commandeId
           ? { ...commande, statut: nouveauStatut }
-          : commande
-      )
+          : commande,
+      ),
     );
   }
 
