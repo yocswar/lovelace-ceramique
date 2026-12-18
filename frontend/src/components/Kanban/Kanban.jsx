@@ -6,7 +6,6 @@ import TimerBloc from "../TimerBloc/TimerBloc";
 import { getToken } from "../../utils/auth.js";
 import Chevron from "../Chevron/Chevron";
 import Modale from "../Modale/Modale";
-import { getToken } from "../../utils/auth.js";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
 function Kanban({
@@ -397,6 +396,7 @@ function Kanban({
       {ticketPerdu && (
         <Modale
           ouvert={Boolean(ticketPerdu)}
+          titre="Perte de tickets"
           onFermer={() => setTicketPerdu(null)}
         >
           <p>
@@ -417,12 +417,13 @@ function Kanban({
         {ticketTimer && (
         <Modale
         ouvert={Boolean(ticketTimer)}
+        titre="Lancer le timer"
         onFermer={() => setTicketTimer(null)}
         >
+          <p>
+            Lancer le timer de {ticketTimer.duree} min pour "{ticketTimer.piece}" ?
+          </p>
           <div className="modale-conteneur-boutons">
-            <p>
-              Lancer le timer de {ticketTimer.duree} min pour "{ticketTimer.piece}" ?
-            </p>
             <button onClick={lancerTimer}>Oui, lancer</button>
             <button onClick={() => setTicketTimer(null)}>Non</button>
           </div>
@@ -509,14 +510,16 @@ function Kanban({
                     />
                   </div>
                   <p>
-                    Commande n°{ticket.commande_id} · {ticket.nom_client}
-                    {ticket.timer_fin && (
+                    Commande n°{ticket.commande_id} · {ticket.nom_client}    
+                  </p>
+
+                  {ticket.timer_fin && (
                     <TimerBloc
                       timerFin={ticket.timer_fin}
                       onFin={() => showToast("success", `${ticket.piece} (commande n°${ticket.commande_id}) : le timer est terminé`)}
                     />
                   )}
-                  </p>
+
                   <button
                     className="kanban-artisan"
                     onClick={() => {

@@ -28,9 +28,11 @@ function TimerBloc({ timerFin, onFin }) {
   const secondes = String(totalSecondes % 60).padStart(2, "0");
 
   return (
-    <p className={`timer-bloc ${termine ? "timer-bloc--termine" : ""}`} role="timer">
-      <span aria-hidden="true">⏱️</span> {termine ? "Terminé" : `${minutes}:${secondes}`}
-    </p>
+    <div>
+      <p className={`timer-bloc ${termine ? "timer-bloc--termine" : ""}`} role="timer">
+        <span aria-hidden="true">⏱️</span> {termine ? "Terminé" : `${minutes}:${secondes}`}
+      </p>
+    </div>
   );
 }
 
