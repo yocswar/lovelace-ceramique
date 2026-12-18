@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import Toast from "../Toast/Toast";
 import "./Kanban.css";
 import TicketMenu from "../TicketMenu/TicketMenu";
+import TimerBloc from "../TimerBloc/TimerBloc";
+import { getToken } from "../../utils/auth.js";
 import Chevron from "../Chevron/Chevron";
 import Modale from "../Modale/Modale";
-import { getToken } from "../../utils/auth.js";
 
 // Kanban d'une commande (US.14). On glisse une carte dans n'importe quelle colonne pour changer son étape (US.12).
 function Kanban({
@@ -24,6 +25,8 @@ function Kanban({
   const [ticketGlisse, setTicketGlisse] = useState(null); // carte en train d'être glissée
   const [colonneSurvolee, setColonneSurvolee] = useState(null); // colonne sous la souris pendant le glisser
   const [ticketPerdu, setTicketPerdu] = useState(null); // carte qui vient d'arriver en Perte : ouvre la modal
+  const [timers, setTimers] = useState([]); //#109 : les configs de l'atelier (étape + pièce + durée)
+  const [ticketTimer, setTicketTimer] = useState(null); // carte qui vient d'arriver dans une colonne à timer
   const [ticketSelectionne, setTicketSelectionne] = useState(null);
   const [ticketASupprimer, setTicketASupprimer] = useState(null); // US.16 : ticket en attente de confirmation de suppression
   const [utilisateurs, setUtilisateurs] = useState([]);
@@ -76,6 +79,24 @@ function Kanban({
     };
   }, [commandeId, rechargement, showToast]);
 
+  //#109 : chargées une fois, elles disent quelle pièce, dans quelle colonne, propose un timer
+  useEffect(() => {
+    let annule = false;
+    async function chargerTimers() {
+      try {
+        const response = await fetch("/api/timers", { headers: { Authorization: `Bearer ${getToken()}` } });
+        const data = await response.json();
+        if (!annule && data.status === "ok") setTimers(data.timers);
+      } catch {
+        // sans configs (réseau, 401…), le Kanban fonctionne normalement : pas de timer proposé
+      }
+    }
+    chargerTimers();
+    return () => {
+      annule = true;
+    };
+  }, []);
+
   async function changerEtape(ticketId, etapeId) {
     setEnCours(ticketId);
 
@@ -96,15 +117,20 @@ function Kanban({
       // Mise à jour locale : la carte change de colonne sans recharger la page
       setTickets((prev) =>
         prev.map((ticket) =>
-          ticket.id === ticketId
-            ? { ...ticket, etape_id: data.etape.id }
-            : ticket,
+          ticket.id === ticketId ? { ...ticket, etape_id: data.etape.id, timer_fin: null } : ticket,
         ),
       );
 
       actualiserStatut(commandeId, data.statut_commande);
 
       showToast("success", data.message);
+
+        //#109 : seule la pièce configurée pour cette colonne propose un timer (demande de Tom)
+      const ticket = tickets.find((t) => t.id === ticketId);
+      const config = timers.find((t) => t.etape_id === data.etape.id && t.piece_id === ticket?.piece_id);
+      if (config) {
+        setTicketTimer({ ...ticket, duree: config.duree_minutes });
+      }
       // US.13 : on se fie à la réponse du back, qui connaît le vrai nom de l'étape
       if (data.etape.nom === "Perte") {
         setTicketPerdu(tickets.find((ticket) => ticket.id === ticketId));
@@ -171,6 +197,25 @@ function Kanban({
       showToast("error", error.message);
     } finally {
       setTicketPerdu(null);
+    }
+  }
+
+    async function lancerTimer() {
+    try {
+      const response = await fetch("/api/tickets/timer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ ticket_id: ticketTimer.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Impossible de lancer le timer");
+
+      setTickets((prev) => prev.map((t) => (t.id === data.ticket_id ? { ...t, timer_fin: data.timer_fin } : t)));
+      showToast("success", `Timer lancé pour ${ticketTimer.piece}`);
+    } catch (error) {
+      showToast("error", error.message);
+    } finally {
+      setTicketTimer(null);
     }
   }
 
@@ -351,6 +396,7 @@ function Kanban({
       {ticketPerdu && (
         <Modale
           ouvert={Boolean(ticketPerdu)}
+          titre="Perte de tickets"
           onFermer={() => setTicketPerdu(null)}
         >
           <p>
@@ -364,6 +410,22 @@ function Kanban({
             <button type="button" onClick={() => setTicketPerdu(null)}>
               Non
             </button>
+          </div>
+        </Modale>
+      )}
+
+        {ticketTimer && (
+        <Modale
+        ouvert={Boolean(ticketTimer)}
+        titre="Lancer le timer"
+        onFermer={() => setTicketTimer(null)}
+        >
+          <p>
+            Lancer le timer de {ticketTimer.duree} min pour "{ticketTimer.piece}" ?
+          </p>
+          <div className="modale-conteneur-boutons">
+            <button onClick={lancerTimer}>Oui, lancer</button>
+            <button onClick={() => setTicketTimer(null)}>Non</button>
           </div>
         </Modale>
       )}
@@ -448,8 +510,16 @@ function Kanban({
                     />
                   </div>
                   <p>
-                    Commande n°{ticket.commande_id} · {ticket.nom_client}
+                    Commande n°{ticket.commande_id} · {ticket.nom_client}    
                   </p>
+
+                  {ticket.timer_fin && (
+                    <TimerBloc
+                      timerFin={ticket.timer_fin}
+                      onFin={() => showToast("success", `${ticket.piece} (commande n°${ticket.commande_id}) : le timer est terminé`)}
+                    />
+                  )}
+
                   <button
                     className="kanban-artisan"
                     onClick={() => {

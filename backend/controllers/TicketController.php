@@ -15,6 +15,9 @@ use App\Models\TicketModel;
 use App\Models\CommandeModel;
 use App\Views\TicketView;
 use App\Services\TicketValidator;
+use App\Models\TimerConfigModel;
+use App\Models\UtilisateurModel;
+use App\Services\Autorisation;
 
 use PDO;
 use Throwable;
@@ -299,6 +302,70 @@ final class TicketController
         } catch (Throwable $e) {
             error_log($e->getMessage());
             $this->view->error(500, 'Impossible d\'ajouter la pièce');
+        }
+    }
+
+        //#109 : GET /api/timers → les timers configurés de l'atelier de la personne connectée
+    public function timers(): void
+    {
+        try {
+            /** @var PDO $pdo */
+            $pdo = require __DIR__ . '/../config/db.php';
+            // L'organisation vient du compte connecté, jamais de la requête : on ne voit que son atelier
+            $connecte = (new Autorisation(new UtilisateurModel($pdo)))->utilisateurConnecte();
+
+            if ($connecte === null) {
+                $this->view->error(401, 'Non connecté');
+                return;
+            }
+
+            $timers = (new TimerConfigModel($pdo))->findByOrganisation((int) $connecte['organisation_id']);
+            $this->view->timers($timers);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $this->view->error(500, 'Impossible de charger les timers');
+        }
+    }
+
+    //#109 : POST /api/tickets/timer {ticket_id} → lance le timer configuré pour la pièce et l'étape du ticket
+    public function lancerTimer(): void
+    {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $ticketId = (int) ($data['ticket_id'] ?? 0);
+
+        if ($ticketId <= 0) {
+            $this->view->error(400, 'Identifiant invalide');
+            return;
+        }
+
+        try {
+            /** @var PDO $pdo */
+            $pdo = require __DIR__ . '/../config/db.php';
+            $connecte = (new Autorisation(new UtilisateurModel($pdo)))->utilisateurConnecte();
+
+            if ($connecte === null) {
+                $this->view->error(401, 'Non connecté');
+                return;
+            }
+
+            $ticketModel = new TicketModel($pdo);
+
+            if (!$ticketModel->appartientALOrganisation($ticketId, (int) $connecte['id'])) {
+                $this->view->error(404, 'Ticket introuvable');
+                return;
+            }
+
+            $timerFin = $ticketModel->lancerTimer($ticketId, (int) $connecte['organisation_id']);
+
+            if ($timerFin === null) {
+                $this->view->error(404, 'Aucun timer configuré pour cette pièce à cette étape');
+                return;
+            }
+
+            $this->view->timerLance($ticketId, $timerFin);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $this->view->error(500, 'Impossible de lancer le timer');
         }
     }
 }

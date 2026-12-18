@@ -14,6 +14,7 @@ use App\Controllers\AuthController;
 use App\Controllers\TicketController;
 use App\Controllers\CommandeController;
 use App\Controllers\PieceController;
+use App\Views\TicketView;
 
 // Récupérer la route demandée
 $method = $_SERVER['REQUEST_METHOD'];
@@ -51,6 +52,18 @@ switch ($path) {
     case '/api/healthcheck':
         $controller = new HealthcheckController();
         $controller->index();
+        break;
+
+        //#109 : timers configurés de l'atelier
+    case '/api/timers':
+        $controller = new TicketController();
+        $method === 'GET' ? $controller->timers() : (new TicketView())->error(405, 'Méthode non autorisée');
+        break;
+
+    //#109 : lancer le timer d'un ticket
+    case '/api/tickets/timer':
+        $controller = new TicketController();
+        $method === 'POST' ? $controller->lancerTimer() : (new TicketView())->error(405, 'Méthode non autorisée');
         break;
 
     // US.14 : étapes + pièces des commandes actives, pour le Kanban de la page d'accueil
